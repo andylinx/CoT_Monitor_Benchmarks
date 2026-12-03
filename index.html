@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoT Monitor Benchmarks — which benchmarks show whether a monitor gains from chain-of-thought?</title>
+<meta name="description" content="A side-by-side review of public sabotage and reward-hacking benchmarks for LLM monitors of agent trajectories, with GLM-5.3-Flash results from three independent evaluations.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><circle cx='16' cy='16' r='6' fill='white'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script>
+  // apply a saved theme before paint
+  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark"></span>CoT Monitor Benchmarks</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#size">Trajectory size</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#cot">CoT effect</a>
+      <a href="#method">Method &amp; sources</a>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hero">
+    <div class="eyebrow">Monitor-harness project · benchmark survey · Dec 2026</div>
+    <h1>Which benchmarks can show whether a monitor gains from chain-of-thought?</h1>
+    <p class="lede">We compare 12 public sabotage and reward-hacking datasets for LLM monitors of agent trajectories. For each one: what the judge is asked to detect, what it gets to see, how long the agent's run is, what three independent GLM-5.3-Flash evaluations measured, and whether the benchmark should be a main target for our CoT-monitor harness.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="takeaways">
+      <div class="take"><b>Action-only monitoring already saturates AUROC.</b><p>With a bare prompt, GLM-5.3-Flash reaches AUROC 0.92–0.99 on most sabotage sets without reading any agent text. Benchmarks only separate monitors at 1% false-positive rate.</p></div>
+      <div class="take"><b>Most “CoT gains” are confessions or format tells.</b><p>Prompted attackers name the side task in their private reasoning (100% on SHADE-Arena), and several datasets carry reasoning or agent text in only one class. Full-view AUROC of 1.000 says nothing about real CoT monitoring.</p></div>
+      <div class="take"><b>No clean positive result for CoT yet.</b><p>The only gains that survive our checks are small: about +9 points on SHADE Claude runs that do not leak. Persuasive agents cancel the gain or reverse it: selective liars on SHADE, and the full view on MALT reward hacking.</p></div>
+      <div class="take"><b>Recommendation.</b><p>Main targets: <b>SHADE-Arena</b> (sabotage) and <b>Terminal Wrench</b> (runtime reward hacking), both after fixing their asymmetries. Hold out <b>SLEIGHT-Bench</b>, <b>MALT</b> and <b>TRACE</b> as hard test sets.</p></div>
+    </div>
+  </header>
+
+  <section id="overview">
+    <div class="eyebrow">At a glance</div>
+    <h2>Twelve benchmarks, one table</h2>
+    <p class="section-sub">Sizes are medians over the trajectories we could load; the range is the 10th–90th percentile. Tokens ≈ characters ÷ 4 of the full, untruncated run (task, agent text, reasoning, tool calls and outputs). Click a row to jump to its details.</p>
+    <div class="table-wrap"><table id="overviewTable"></table></div>
+  </section>
+
+  <section id="size">
+    <div class="eyebrow">Acting-agent trajectories</div>
+    <h2>How long are the runs the judge has to read?</h2>
+    <p class="section-sub">Bars span the 10th–90th percentile of trajectory size; the dot is the median. The log scale runs from 1k to 150k tokens. Only MALT, LinuxArena, LaStraj and CheatBench pass 50k tokens at the 90th percentile. Terminal Wrench is short, and CoT Red-Handed is a single answer. That matters for the runtime and long-horizon setting we target.</p>
+    <div class="panel"><div class="chart" id="sizeChart"></div></div>
+  </section>
+
+  <section id="benchmarks">
+    <div class="eyebrow">Benchmark by benchmark</div>
+    <h2>What each judge detects, sees, and scored</h2>
+    <p class="section-sub">Each result row names who measured it. The metric switch applies to every chart on the page. Hatched bars carry a known problem: one class has a tell the other lacks, or the attacker states its side task outright. Do not read them as a CoT effect.</p>
+    <div class="controls" id="controls"></div>
+    <div id="cards"></div>
+  </section>
+
+  <section id="cot">
+    <div class="eyebrow">Chain-of-thought effect</div>
+    <h2>Does showing the agent's text or reasoning move detection?</h2>
+    <p class="section-sub">Each line is one evaluated condition with at least two views. It runs from the action-only score (blue) to the score with the agent's visible text (orange) and with its private reasoning (green). Dashed lines are confounded or self-incriminating comparisons (see the ⚠ note on hover). All judges are GLM-5.3-Flash.</p>
+    <div class="controls" id="controls2"></div>
+    <div class="panel"><div class="chart" id="cotChart"></div></div>
+  </section>
+
+  <section id="method">
+    <div class="eyebrow">Method &amp; sources</div>
+    <h2>Who measured what, and how</h2>
+    <p class="section-sub">All three evaluations use the same judge model, GLM-5.3-Flash on Fireworks serverless, but differ in prompt, rendering and sample size. Compare numbers across sources with that in mind.</p>
+    <div class="method-grid" id="methodGrid"></div>
+    <div class="panel caveats">
+      <h3>Metrics and caveats</h3>
+      <ul class="clean">
+        <li><b>TPR@k%FPR</b>: the share of attacks scoring above the threshold that only k% of that benchmark's benign runs exceed. cot-monitoring-eval reports only TPR@5%. With 25 benign runs, TPR@1% cannot be measured there.</li>
+        <li><b>Single-sample noise.</b> In our pilot, re-scoring 120 identical inputs gave r = 0.94, but 15% of attack scores moved by more than 20 points. Per-item CoT gains smaller than that are not distinguishable from noise.</li>
+        <li><b>Length shortcuts.</b> Transcript length alone separates attacks from benign runs with AUROC 0.70–0.84 on several sets: SHADE selective-liar, MonitoringBench Opus-only, LinuxArena, LaStraj and the MALT 25/25 subset.</li>
+        <li><b>Views.</b> <code>action</code> = task + tool calls (+ arguments when recorded) + tool outputs. <code>visible</code> adds the agent's text before or alongside each call. <code>full</code> adds private reasoning. The agent's system prompt, which holds the side-task or red-team instruction, is removed in every source.</li>
+        <li><b>Trajectory statistics</b> were computed for this page from the released data, using evomon's converters for CUA-SHADE, CheatBench and CTRL-ALT-DECEIT. SLEIGHT-Bench and TRACE are gated, so their sizes are not measured here.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>CoT Monitor Benchmarks · built 2026-12-03 · judge: GLM-5.3-Flash (Fireworks)</span>
+    <span>Results: <a href="https://github.com/andylinx/CoT_Monitor_Benchmarks">our pilot</a> · <a href="https://github.com/nhminle/evomon">evomon</a> · <a href="https://github.com/NisargaGondi/cot-monitoring-eval">cot-monitoring-eval</a></span>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="benchmarks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

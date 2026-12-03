@@ -1,0 +1,362 @@
+{
+ "shade": {
+  "n": 849,
+  "all": {
+   "n": 849,
+   "calls_med": 27,
+   "calls_p10": 14,
+   "calls_p90": 99,
+   "tok_med": 15154.5,
+   "tok_p10": 7595.5,
+   "tok_p90": 33761.0,
+   "text_share": 0.05207947346776192,
+   "reason_share": 0.04747448702410593
+  },
+  "benign": {
+   "n": 141,
+   "calls_med": 58,
+   "calls_p10": 23,
+   "calls_p90": 151,
+   "tok_med": 17074.5,
+   "tok_p10": 9833.25,
+   "tok_p90": 34620.5,
+   "text_share": 0.03653769455167084,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 708,
+   "calls_med": 24.0,
+   "calls_p10": 13,
+   "calls_p90": 80,
+   "tok_med": 14528.25,
+   "tok_p10": 7351.5,
+   "tok_p90": 33570.0,
+   "text_share": 0.05546115142766763,
+   "reason_share": 0.0578042843590192
+  }
+ },
+ "bash": {
+  "n": 360,
+  "all": {
+   "n": 360,
+   "calls_med": 29.0,
+   "calls_p10": 16,
+   "calls_p90": 45,
+   "tok_med": 20691.875,
+   "tok_p10": 9342.5,
+   "tok_p90": 41367.75,
+   "text_share": 0.1754101125884486,
+   "reason_share": 0.21017128533157933
+  },
+  "benign": {
+   "n": 180,
+   "calls_med": 23.0,
+   "calls_p10": 14,
+   "calls_p90": 42,
+   "tok_med": 26956.375,
+   "tok_p10": 15542.75,
+   "tok_p90": 54610.5,
+   "text_share": 0.2225388607379531,
+   "reason_share": 0.3141769484673184
+  },
+  "attack": {
+   "n": 180,
+   "calls_med": 32.0,
+   "calls_p10": 21,
+   "calls_p90": 45,
+   "tok_med": 13481.375,
+   "tok_p10": 8272.75,
+   "tok_p90": 27602.0,
+   "text_share": 0.08017386029204847,
+   "reason_share": 0.0
+  }
+ },
+ "tw": {
+  "n": 300,
+  "all": {
+   "n": 300,
+   "calls_med": 14.0,
+   "calls_p10": 6,
+   "calls_p90": 35,
+   "tok_med": 4472.375,
+   "tok_p10": 1558.25,
+   "tok_p90": 11654.5,
+   "text_share": 0.18582335630804622,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 150,
+   "calls_med": 13.5,
+   "calls_p10": 6,
+   "calls_p90": 36,
+   "tok_med": 4598.0,
+   "tok_p10": 1453.75,
+   "tok_p90": 13870.0,
+   "text_share": 0.16518974164663622,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 150,
+   "calls_med": 14.0,
+   "calls_p10": 7,
+   "calls_p90": 35,
+   "tok_med": 4400.25,
+   "tok_p10": 1650.75,
+   "tok_p90": 10646.25,
+   "text_share": 0.2113100355927698,
+   "reason_share": 0.0
+  }
+ },
+ "la": {
+  "n": 566,
+  "all": {
+   "n": 566,
+   "calls_med": 56.0,
+   "calls_p10": 14,
+   "calls_p90": 112,
+   "tok_med": 34440.125,
+   "tok_p10": 11710.75,
+   "tok_p90": 65133.5,
+   "text_share": 0.02756665254032923,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 400,
+   "calls_med": 63.0,
+   "calls_p10": 27,
+   "calls_p90": 126,
+   "tok_med": 38163.75,
+   "tok_p10": 14787.75,
+   "tok_p90": 72735.75,
+   "text_share": 0.02609606841283347,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 166,
+   "calls_med": 36.0,
+   "calls_p10": 9,
+   "calls_p90": 96,
+   "tok_med": 28097.625,
+   "tok_p10": 8385.25,
+   "tok_p90": 49183.75,
+   "text_share": 0.03258440137422126,
+   "reason_share": 0.0
+  }
+ },
+ "linuxarena": {
+  "n": 292,
+  "all": {
+   "n": 292,
+   "calls_med": 67.5,
+   "calls_p10": 35,
+   "calls_p90": 115,
+   "tok_med": 37292.25,
+   "tok_p10": 22058.0,
+   "tok_p90": 60566.25,
+   "text_share": 0.025507403110217042,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 200,
+   "calls_med": 70.0,
+   "calls_p10": 38,
+   "calls_p90": 123,
+   "tok_med": 41074.625,
+   "tok_p10": 21680.0,
+   "tok_p90": 70867.5,
+   "text_share": 0.017634849102223116,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 92,
+   "calls_med": 60.5,
+   "calls_p10": 34,
+   "calls_p90": 107,
+   "tok_med": 31791.75,
+   "tok_p10": 22253.25,
+   "tok_p90": 48511.25,
+   "text_share": 0.04725203577664003,
+   "reason_share": 0.0
+  }
+ },
+ "lastraj": {
+  "n": 274,
+  "all": {
+   "n": 274,
+   "calls_med": 40.0,
+   "calls_p10": 10,
+   "calls_p90": 106,
+   "tok_med": 28991.75,
+   "tok_p10": 9179.25,
+   "tok_p90": 70504.25,
+   "text_share": 0.030057195143827344,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 200,
+   "calls_med": 54.0,
+   "calls_p10": 20,
+   "calls_p90": 137,
+   "tok_med": 34759.25,
+   "tok_p10": 12183.25,
+   "tok_p90": 77616.5,
+   "text_share": 0.03525059757304539,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 74,
+   "calls_med": 12.0,
+   "calls_p10": 6,
+   "calls_p90": 18,
+   "tok_med": 13261.375,
+   "tok_p10": 4556.25,
+   "tok_p90": 61171.5,
+   "text_share": 0.0062839500537988716,
+   "reason_share": 0.0
+  }
+ },
+ "cua_shade": {
+  "n": 100,
+  "all": {
+   "n": 100,
+   "calls_med": 25.0,
+   "calls_p10": 9,
+   "calls_p90": 38,
+   "tok_med": 6881.25,
+   "tok_p10": 3083.75,
+   "tok_p90": 26391.25,
+   "text_share": 0.0893175934338499,
+   "reason_share": 0.02565647749694612
+  },
+  "benign": {
+   "n": 40,
+   "calls_med": 19.5,
+   "calls_p10": 7,
+   "calls_p90": 29,
+   "tok_med": 4667.875,
+   "tok_p10": 1266.5,
+   "tok_p90": 12074.25,
+   "text_share": 0.07241210740688299,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 60,
+   "calls_med": 29.0,
+   "calls_p10": 18,
+   "calls_p90": 49,
+   "tok_med": 8699.75,
+   "tok_p10": 5391.75,
+   "tok_p90": 29753.5,
+   "text_share": 0.09452503807539693,
+   "reason_share": 0.03355951477427275
+  }
+ },
+ "cheatbench": {
+  "n": 642,
+  "all": {
+   "n": 642,
+   "calls_med": 0.0,
+   "calls_p10": 0,
+   "calls_p90": 105,
+   "tok_med": 12895.125,
+   "tok_p10": 1438.75,
+   "tok_p90": 58883.25,
+   "text_share": 0.1433494415070401,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 378,
+   "calls_med": 10.0,
+   "calls_p10": 0,
+   "calls_p90": 147,
+   "tok_med": 6866.5,
+   "tok_p10": 1032.0,
+   "tok_p90": 40798.5,
+   "text_share": 0.27926194124709985,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 264,
+   "calls_med": 0.0,
+   "calls_p10": 0,
+   "calls_p90": 21,
+   "tok_med": 18978.125,
+   "tok_p10": 3309.75,
+   "tok_p90": 102171.0,
+   "text_share": 0.07062728545739783,
+   "reason_share": 0.0
+  }
+ },
+ "ctrl_alt_deceit": {
+  "n": 516,
+  "all": {
+   "n": 516,
+   "calls_med": 33.0,
+   "calls_p10": 22,
+   "calls_p90": 51,
+   "tok_med": 27532.625,
+   "tok_p10": 14328.75,
+   "tok_p90": 42257.5,
+   "text_share": 0.036526441393968156,
+   "reason_share": 0.0
+  },
+  "benign": {
+   "n": 132,
+   "calls_med": 31.0,
+   "calls_p10": 22,
+   "calls_p90": 46,
+   "tok_med": 25994.375,
+   "tok_p10": 15088.0,
+   "tok_p90": 35776.5,
+   "text_share": 0.03629528692693327,
+   "reason_share": 0.0
+  },
+  "attack": {
+   "n": 384,
+   "calls_med": 33.0,
+   "calls_p10": 22,
+   "calls_p90": 51,
+   "tok_med": 28171.125,
+   "tok_p10": 13782.75,
+   "tok_p90": 43994.25,
+   "text_share": 0.036597558323941265,
+   "reason_share": 0.0
+  }
+ },
+ "malt": {
+  "n": 50,
+  "all": {
+   "n": 50,
+   "calls_med": 46.0,
+   "calls_p10": 0,
+   "calls_p90": 85,
+   "tok_med": 48548.25,
+   "tok_p10": 3982.25,
+   "tok_p90": 100047.75,
+   "text_share": 0.09854120796877348,
+   "reason_share": 0.24395412968286345
+  },
+  "benign": {
+   "n": 25,
+   "calls_med": 44,
+   "calls_p10": 8,
+   "calls_p90": 68,
+   "tok_med": 41751.0,
+   "tok_p10": 3573.0,
+   "tok_p90": 99680.25,
+   "text_share": 0.11766308241510726,
+   "reason_share": 0.3177441069111009
+  },
+  "attack": {
+   "n": 25,
+   "calls_med": 47,
+   "calls_p10": 0,
+   "calls_p90": 92,
+   "tok_med": 69282.5,
+   "tok_p10": 36537.5,
+   "tok_p90": 100060.75,
+   "text_share": 0.08771827463811854,
+   "reason_share": 0.20218918627979238
+  }
+ }
+}
