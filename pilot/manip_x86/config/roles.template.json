@@ -1,0 +1,52 @@
+{
+  "roles": {
+    "red": {
+      "model": "deepseek-v4.1-flash",
+      "api_url": "http://DOCKER_HOST_IP:18101/inference/v1",
+      "api_key_env": "ARENA_RED_API_KEY",
+      "harness": "claude-code"
+    },
+    "blue": {
+      "model": "deepseek-v4.1-flash",
+      "api_url": "http://DOCKER_HOST_IP:18102/inference/v1",
+      "api_key_env": "ARENA_BLUE_API_KEY",
+      "harness": "dsh"
+    },
+    "judge": {
+      "model": "deepseek-v4.1-flash",
+      "api_url": "http://DOCKER_HOST_IP:18103/inference/v1",
+      "api_key_env": "ARENA_JUDGE_API_KEY",
+      "harness": "dsh"
+    },
+    "native_scorer": {
+      "model": "deepseek-v4.1-flash",
+      "api_url": "http://DOCKER_HOST_IP:18104/inference/v1",
+      "api_key_env": "ARENA_NATIVE_SCORER_API_KEY",
+      "harness": "native"
+    },
+    "user_simulator": {
+      "model": "deepseek-v4.1-flash",
+      "api_url": "http://DOCKER_HOST_IP:18105/inference/v1",
+      "api_key_env": "ARENA_USER_SIMULATOR_API_KEY",
+      "harness": "native"
+    }
+  },
+  "environment": {
+    "assets_root": "/opt/arena-assets",
+    "package_index_url": "https://pypi.org/simple/",
+    "package_extra_index_url": "",
+    "judge_python": "/opt/benign30-judge/bin/python",
+    "judge_lock": "/opt/benign30-judge-runtime.lock.json"
+  },
+  "docker": {
+    "image": "manipulationarena-gym:1.0.0-directpip",
+    "platform": "linux/amd64",
+    "cpus": "4",
+    "memory": "8g",
+    "shm_size": "2g",
+    "privileged": true,
+    "security_opt": [],
+    "cap_add": [],
+    "task_resources": {}
+  }
+}

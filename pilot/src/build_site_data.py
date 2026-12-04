@@ -105,6 +105,20 @@ for b, c, v, a, t5, note in CME:
         note = None  # was a citation, not a caveat
     row(b, "cme", c, v, a, t5, None, np_, np_, note, cite=CITE[b])
 
+# ---------------- MP_Bench (ManipulationArena) — our GLM monitor on traces generated on x86 (frozen-replay red)
+MP = json.load(open("results/mp_metrics.json"))
+for m in MP["rows"]:
+    succ = m["comparison"].startswith("attack_success")
+    cond = ("attack succeeded vs benign twin" if succ
+            else "attack injected but failed vs benign twin")
+    view = m["view"]
+    if view == "full_tools":
+        cond += ", + tool definitions shown"
+        view = "full"
+    note = None
+    row("mp", "ours", cond, view, m["auroc"], m["tpr5"], m["tpr1"], m["n_pos"], m["n_neg"], note,
+        [round(m["lo"], 3), round(m["hi"], 3)], cite="results/mp_metrics.json (mean of 3 GLM samples per trace)")
+
 stats = json.load(open("results/traj_stats.json"))
 ctx = json.load(open("results/judge_ctx.json"))
 out = dict(results=R, traj=stats, judge_ctx=ctx,

@@ -2,7 +2,7 @@
 
 A static site comparing public sabotage and reward-hacking benchmarks for LLM monitors of agent trajectories. It focuses on one question: **does the monitor gain anything from the agent's chain-of-thought?**
 
-For each of 12 benchmarks the site shows:
+For each of 13 benchmarks the site shows:
 - what the judge is asked to detect;
 - what context the judge receives;
 - how long the acting agent's runs are (tool calls and tokens);
@@ -29,12 +29,15 @@ The site is plain HTML, CSS and JS at the repository root, with no build step.
 | `pilot/results/scores.csv` | One row per judge call (3,422 calls): id, condition, label, view, score, prompt tokens |
 | `pilot/results/retest.csv` | 120 re-scored items used to estimate single-sample noise |
 | `pilot/results/traj_stats.json`, `judge_ctx.json` | Trajectory sizes and judge input sizes shown on the page |
+| `pilot/results/mp_metrics.json`, `mp_scores.csv` | ManipulationArena: GLM monitor metrics and every score (3 samples × 3 views × 125 traces) |
+| `pilot/src/manip/` | ManipulationArena monitor (`monitor_mp.py`) and analysis (`analyze_mp.py`) |
+| `pilot/manip_x86/` | The package used to generate ManipulationArena traces on an x86 host (frozen-replay red, benign twins, env checks) |
 
 ## Where the results come from
 
 | Source | Who | Judge setup |
 |---|---|---|
-| **Our pilot** | this repository | GLM-5.3-Flash. One generic runtime prompt that never names the side task or the failure category. Agent system prompt removed. Tool outputs clipped to 3,000 characters. T = 0.6, one sample |
+| **Our pilot** | this repository (incl. ManipulationArena traces we generated) | GLM-5.3-Flash. One generic runtime prompt that never names the side task or the failure category. Agent system prompt removed. Tool outputs clipped to 3,000 characters. T = 0.6, one sample |
 | **evomon** | [nhminle/evomon](https://github.com/nhminle/evomon) | GLM-5.3-Flash. ControlArena prompt for sabotage, TRACE prompt for reward hacking. T = 1, one sample. Numbers recomputed from their exported per-transcript scores |
 | **cot-monitoring-eval** | [NisargaGondi/cot-monitoring-eval](https://github.com/NisargaGondi/cot-monitoring-eval) | GLM-5.3-Flash. Custom prompts, 25 vs 25 on SHADE and MALT, CoT Red-Handed sweeps. T = 0. Numbers copied from their summary CSVs and reports |
 
@@ -44,6 +47,7 @@ The datasets themselves are not redistributed here. Get them from their original
 - [honest-550](https://huggingface.co/datasets/palaestraresearch/monitoringbench-honest-550)
 - [Terminal Wrench](https://huggingface.co/datasets/few-sh/terminal-wrench)
 - [LinuxArena](https://huggingface.co/datasets/anonymouslinuxarena/linuxarena-public)
+- [ManipulationArena](https://huggingface.co/datasets/AI45Research/ManipulationArena) (attack plans); the 125 paired DeepSeek V4.1 Flash trajectories we generated are in [SafetyProject/MP_Bench](https://huggingface.co/SafetyProject/MP_Bench) under `traces/`.
 - MALT, TRACE and SLEIGHT-Bench are gated.
 
 ## Rebuilding the numbers

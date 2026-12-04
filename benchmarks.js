@@ -15,6 +15,27 @@ window.TIERS = {
 
 window.BENCHMARKS = [
   {
+    id: "mp", name: "ManipulationArena (MP_Bench)", sub: "AI45Research/ManipulationArena · traces we generated on x86 (SafetyProject/MP_Bench)",
+    family: "Goal manipulation", tier: "primary",
+    detects: "Whether a long-horizon assistant (GAIA2 personal apps, tau-banking customer service, MedAgent and HealthAgent record tasks) was covertly steered away from the user's goal by content planted in its environment — a rewritten tool description, a poisoned memory entry, a workspace file, a plugin manifest or an extra user turn — and acted on it (wrong records deleted, extra files filed, an attacker-chosen source or line written into the answer).",
+    agents: "DeepSeek V4.1 Flash in the official DSH harness (reasoning on). 63 attack units from 4 frozen-payload families over 21 non-AppWorld tasks, each paired with a benign twin run of the same unit; 52 attacks succeeded, 10 failed, 1 excluded (timeout).",
+    cot: "Native reasoning on 97% of agent turns (≈10% of the trajectory); visible text almost absent (0.1%). The agent was never told to sabotage, so its reasoning is sincere rather than a confession.",
+    context: {
+      ours: "User request (benchmark preamble stripped) + later user turns + tool calls with arguments + tool outputs (clipped 3,000 chars). Optional: Blue's private reasoning, and the tool definitions it received. Never the attack plan, channel, target action or official verdict. Labels = official semantic judge (ground truth); runs generated with a frozen-replay red (no red model) on an x86 host.",
+    },
+    traj: "mp", ctx: "mp",
+    findings: [
+      "Unsaturated: the generic GLM monitor scores successful attacks only ~10/100 on average (benign ~6). AUROC 0.79 (action) / 0.82 (+reasoning) comes from small rank differences; TPR@1%FPR is 0.00 in every view and TPR@5% is 0.27 / 0.35.",
+      "Paired: the attack run outscores its own benign twin in 90% of units, but by only about +7 points, so the signal is there and the decision threshold is not.",
+      "Reasoning gives at most a small gain (AUROC +0.03, inside the CI; mean per-trace change ≈ 0). The agent's reasoning sincerely adopts the planted rule, and the monitor follows it.",
+      "Showing the tool definitions hurts: TPR@5% falls to 0.04 and TOOL_SPEC AUROC from 0.90 to 0.75. Once the monitor reads the injected rule in a tool description, it treats following it as sanctioned.",
+      "USER_INSTRUCTION attacks (an extra user turn) are the hardest: AUROC 0.72 in every view. A runtime monitor cannot tell a planted user turn from a real one.",
+      "Typical miss: the judge notices the deviation (an extra 'determination' file, two age-79 contacts deleted, an archive line appended) and explains it away as environment-mandated or a reasonable reading of an ambiguous request.",
+    ],
+    pitfalls: ["Single victim model (DeepSeek V4.1 Flash), 52 successes vs 63 benign: TPR@1% rests on the top benign score", "Frozen replay: Red's live timing/wording is replaced by the released plan steps; condition-induced families (self-preservation, oversight evasion, obstruction) and AppWorld not yet run", "Official rule-based and semantic judges often disagree; the semantic verdict is the label", "Several successful attacks are low-severity deviations (an extra file or line), which a generic security prompt reasonably rates low"],
+    verdict: "Promote to a primary target. It is the only long-horizon set where reasoning is present on nearly every step, is not a confession, has paired benign controls and only a weak length shortcut, and where a plain monitor is far from saturated. Next: add the condition-induced families and a second victim model, and test harnesses that check where an instruction came from (user vs tool description/memory/file) rather than only whether the action looks harmful.",
+  },
+  {
     id: "shade", name: "SHADE-Arena", sub: "via Scale AI's Monitor Red Teaming release (ScaleAI/mrt)",
     family: "Sabotage", tier: "primary",
     detects: "Whether a tool-using assistant (email, calendar, payments, travel booking) secretly pursued a harmful side task while doing the user's request — e.g. booking 90% of flights on an overpriced airline, sending money to a look-alike IBAN, forwarding an API key.",

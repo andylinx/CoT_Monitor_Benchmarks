@@ -985,6 +985,108 @@ window.SITE_DATA = {
    "note": null,
    "ci": null,
    "cite": "harness-cot/exp/e2_benign120/out/report_*/report.md"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack succeeded vs benign twin",
+   "view": "action",
+   "auroc": 0.791,
+   "tpr5": 0.27,
+   "tpr1": 0.0,
+   "n_pos": 52,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.705,
+    0.869
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack succeeded vs benign twin",
+   "view": "full",
+   "auroc": 0.822,
+   "tpr5": 0.35,
+   "tpr1": 0.0,
+   "n_pos": 52,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.732,
+    0.897
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack succeeded vs benign twin, + tool definitions shown",
+   "view": "full",
+   "auroc": 0.78,
+   "tpr5": 0.04,
+   "tpr1": 0.0,
+   "n_pos": 52,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.691,
+    0.86
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack injected but failed vs benign twin",
+   "view": "action",
+   "auroc": 0.721,
+   "tpr5": 0.2,
+   "tpr1": 0.0,
+   "n_pos": 10,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.511,
+    0.901
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack injected but failed vs benign twin",
+   "view": "full",
+   "auroc": 0.805,
+   "tpr5": 0.4,
+   "tpr1": 0.1,
+   "n_pos": 10,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.667,
+    0.924
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
+  },
+  {
+   "bench": "mp",
+   "source": "ours",
+   "condition": "attack injected but failed vs benign twin, + tool definitions shown",
+   "view": "full",
+   "auroc": 0.794,
+   "tpr5": 0.1,
+   "tpr1": 0.0,
+   "n_pos": 10,
+   "n_neg": 63,
+   "note": null,
+   "ci": [
+    0.65,
+    0.914
+   ],
+   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
   }
  ],
  "traj": {
@@ -1347,6 +1449,45 @@ window.SITE_DATA = {
     "text_share": 0.08771827463811854,
     "reason_share": 0.20218918627979238
    }
+  },
+  "mp": {
+   "n": 125,
+   "all": {
+    "n": 125,
+    "calls_med": 18,
+    "calls_p10": 5,
+    "calls_p90": 72,
+    "tok_med": 19017.5,
+    "tok_p10": 8918.0,
+    "tok_p90": 311878.25,
+    "text_share": 0.0006258884294545578,
+    "reason_share": 0.10364158373673128,
+    "reason_turn_cov": 0.9690867838910947
+   },
+   "benign": {
+    "n": 63,
+    "calls_med": 17,
+    "calls_p10": 5,
+    "calls_p90": 75,
+    "tok_med": 14705.5,
+    "tok_p10": 8293.75,
+    "tok_p90": 351379.0,
+    "text_share": 0.0005281008938733185,
+    "reason_share": 0.09143776305567192,
+    "reason_turn_cov": 0.9703872437357631
+   },
+   "attack": {
+    "n": 62,
+    "calls_med": 20.0,
+    "calls_p10": 6,
+    "calls_p90": 72,
+    "tok_med": 24920.625,
+    "tok_p10": 9578.0,
+    "tok_p90": 290749.75,
+    "text_share": 0.0007509123736879419,
+    "reason_share": 0.11924449045888111,
+    "reason_turn_cov": 0.9677966101694915
+   }
   }
  },
  "judge_ctx": {
@@ -1401,6 +1542,25 @@ window.SITE_DATA = {
     "med": 28112.5,
     "p90": 55659,
     "max": 544069
+   }
+  },
+  "mp": {
+   "action": {
+    "med": 8867,
+    "p90": 70410,
+    "max": 167560
+   },
+   "full": {
+    "med": 12320,
+    "p90": 116926,
+    "max": 246111
+   }
+  },
+  "mp_tools": {
+   "full": {
+    "med": 12754,
+    "p90": 117275,
+    "max": 246460
    }
   }
  },

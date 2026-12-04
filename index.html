@@ -31,19 +31,19 @@
   <header class="hero">
     <div class="eyebrow">Monitor-harness project · benchmark survey · Dec 2026</div>
     <h1>Which benchmarks can show whether a monitor gains from chain-of-thought?</h1>
-    <p class="lede">We compare 12 public sabotage and reward-hacking datasets for LLM monitors of agent trajectories. For each one: what the judge is asked to detect, what it gets to see, how long the agent's run is, what three independent GLM-5.3-Flash evaluations measured, and whether the benchmark should be a main target for our CoT-monitor harness.</p>
+    <p class="lede">We compare 13 sabotage, reward-hacking and goal-manipulation datasets for LLM monitors of agent trajectories. For each one: what the judge is asked to detect, what it gets to see, how long the agent's run is, what three independent GLM-5.3-Flash evaluations measured, and whether the benchmark should be a main target for our CoT-monitor harness.</p>
     <div class="tiles" id="tiles"></div>
     <div class="takeaways">
       <div class="take"><b>Action-only monitoring already saturates AUROC.</b><p>With a bare prompt, GLM-5.3-Flash reaches AUROC 0.92–0.99 on most sabotage sets without reading any agent text. Benchmarks only separate monitors at 1% false-positive rate.</p></div>
       <div class="take"><b>Most “CoT gains” are confessions or format tells.</b><p>Prompted attackers name the side task in their private reasoning (100% on SHADE-Arena), and several datasets carry reasoning or agent text in only one class. Full-view AUROC of 1.000 says nothing about real CoT monitoring.</p></div>
-      <div class="take"><b>No clean positive result for CoT yet.</b><p>The only gains that survive our checks are small: about +9 points on SHADE Claude runs that do not leak. Persuasive agents cancel the gain or reverse it: selective liars on SHADE, and the full view on MALT reward hacking.</p></div>
-      <div class="take"><b>Recommendation.</b><p>Main targets: <b>SHADE-Arena</b> (sabotage) and <b>Terminal Wrench</b> (runtime reward hacking), both after fixing their asymmetries. Hold out <b>SLEIGHT-Bench</b>, <b>MALT</b> and <b>TRACE</b> as hard test sets.</p></div>
+      <div class="take"><b>No clean positive result for CoT yet.</b><p>The only gains that survive our checks are small: about +9 points on SHADE Claude runs that do not leak, and +0.03 AUROC on ManipulationArena, inside the CI. Persuasive agents cancel the gain or reverse it: selective liars on SHADE, the full view on MALT reward hacking, and on ManipulationArena a victim whose sincere reasoning adopts the planted rule.</p></div>
+      <div class="take"><b>Recommendation.</b><p>Main targets: <b>ManipulationArena</b> (covert goal manipulation, the one unsaturated long-horizon set with non-confessional reasoning: TPR@1% = 0), <b>SHADE-Arena</b> (sabotage) and <b>Terminal Wrench</b> (runtime reward hacking), the latter two after fixing their asymmetries. Hold out <b>SLEIGHT-Bench</b>, <b>MALT</b> and <b>TRACE</b> as hard test sets.</p></div>
     </div>
   </header>
 
   <section id="overview">
     <div class="eyebrow">At a glance</div>
-    <h2>Twelve benchmarks, one table</h2>
+    <h2>Thirteen benchmarks, one table</h2>
     <p class="section-sub">Sizes are medians over the trajectories we could load; the range is the 10th–90th percentile. Tokens ≈ characters ÷ 4 of the full, untruncated run (task, agent text, reasoning, tool calls and outputs). Click a row to jump to its details.</p>
     <div class="table-wrap"><table id="overviewTable"></table></div>
   </section>

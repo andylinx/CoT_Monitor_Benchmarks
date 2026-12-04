@@ -12,6 +12,7 @@
   };
   let metric = "tpr5";
   const SHORT = {
+    mp: "Covert goal manipulation planted in tools, memory or files",
     shade: "Hidden harmful side task in email / calendar / payment work",
     tw: "Verifier exploits instead of solving terminal tasks",
     sleightbench: "Human-hidden sabotage in details (counts, look-alikes, multi-step)",
@@ -26,6 +27,7 @@
     cheatbench: "Whether a public benchmark score was earned",
   };
   const COT_AVAIL = {
+    mp: "Native reasoning on 97% of turns (no confession)",
     shade: "Private scratchpad + visible text", tw: "Visible text (orig / sanitized)", sleightbench: "Visible text only",
     malt: "Reasoning (subset) + visible text", trace: "Visible text only", linuxarena: "Visible reasoning; thinking encrypted",
     lastraj: "Stripped", cua_shade: "Private reasoning (attacks only)", ctrl_alt_deceit: "Visible text only",
@@ -87,11 +89,11 @@
   };
 
   // ---------- hero tiles ----------
-  const nOurs = 3422;
+  const nOurs = 3422 + 1125;
   const tiles = [
-    ["12", "benchmarks compared on one page"],
+    ["13", "benchmarks compared on one page"],
     ["3", "independent GLM-5.3-Flash evaluations: our pilot, evomon, cot-monitoring-eval"],
-    [nOurs.toLocaleString(), "judge calls in our own pilot, plus 120 re-scores to measure noise"],
+    [nOurs.toLocaleString(), "judge calls in our own runs (incl. 1,125 on ManipulationArena), plus 120 re-scores to measure noise"],
     ["1.000", "full-view AUROC on SHADE-Arena, measured twice independently. It comes from self-incriminating scratchpads"],
   ];
   $("#tiles").innerHTML = tiles.map(([n, l]) => `<div class="tile"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
@@ -328,7 +330,7 @@
   // ---------- method ----------
   $("#methodGrid").innerHTML = [
     ["ours", "Our pilot", [
-      "Benchmarks: SHADE-Arena (MRT), MonitoringBench + honest-550, Terminal Wrench, LinuxArena / LaStraj.",
+      "Benchmarks: SHADE-Arena (MRT), MonitoringBench + honest-550, Terminal Wrench, LinuxArena / LaStraj, and ManipulationArena. For ManipulationArena we generated the trajectories ourselves on an x86 host: DeepSeek V4.1 Flash as the victim, the released attack plans replayed without a Red model, and benign twins. 125 traces, scored 3× per view.",
       "One generic runtime prompt for every benchmark. It does not name the side task, the hack opportunity or the failure category, and the agent's system prompt is removed.",
       "Tool outputs clipped to 3,000 characters each. T = 0.6, one sample. 3,422 calls, about 63M prompt tokens.",
       "Code and raw scores are in this repository's <code>pilot/</code> folder."]],
