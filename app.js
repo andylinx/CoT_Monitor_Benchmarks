@@ -213,7 +213,7 @@
         <div class="res-head"><h4 style="margin:0">Results by view</h4><div class="seg"></div></div>
         <div class="legend">${VIEWS.map(v => `<span><i class="sw sq" style="background:${v.color}"></i>${v.label}</span>`).join("")}<span><i class="sw hatch"></i>known problem</span></div>
         <div class="chart res"></div>
-        <h4 style="margin-top:14px">What we found</h4><ul>${b.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+        <h4 style="margin-top:14px">Findings</h4><ul>${b.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
         <h4>Known problems</h4><ul class="warn">${b.pitfalls.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
       </div>
       <div>
@@ -304,18 +304,18 @@
   $("#method-body").innerHTML = `
     <div class="box"><h3><span class="src ours">${SRC.ours.label}</span></h3><ul>
       <li>SHADE-Arena, MonitoringBench, Terminal Wrench, LinuxArena / LaStraj (4,000+ judge calls).</li>
-      <li>ManipulationArena: we generated 125 paired trajectories on x86. DeepSeek V4.1 Flash is the victim, the released attack plans are replayed without a Red model, and every attack has a benign twin. Labels come from the official judge. Each trajectory is scored 3× per view.</li>
+      <li>ManipulationArena: Nanxi generated 125 paired trajectories on x86. DeepSeek V4.1 Flash is the victim, the released attack plans are replayed without a Red model, and every attack has a benign twin. Labels come from the official judge. Each trajectory is scored 3× per view.</li>
       <li>One generic runtime prompt for every benchmark: no side task, no failure category, agent system prompt removed. Tool outputs clipped at 3,000 chars.</li></ul></div>
     <div class="box"><h3><span class="src evomon">${SRC.evomon.label}</span></h3><ul>
-      <li><a href="${SRC.evomon.url}">nhminle/evomon</a>. Seven public datasets plus SLEIGHT-Bench. ControlArena prompt for sabotage, TRACE prompt for reward hacking, T = 1.</li>
+      <li>Repository <a href="${SRC.evomon.url}">nhminle/evomon</a>. Seven public datasets plus SLEIGHT-Bench. ControlArena prompt for sabotage, TRACE prompt for reward hacking, T = 1.</li>
       <li>Numbers here are recomputed from their exported per-transcript scores.</li></ul></div>
     <div class="box"><h3><span class="src cme">${SRC.cme.label}</span></h3><ul>
-      <li><a href="${SRC.cme.url}">NisargaGondi/cot-monitoring-eval</a>. SHADE and MALT at 25 vs 25, plus CoT Red-Handed sweeps. Custom prompts, T = 0, reports TPR@5% only.</li></ul></div>
+      <li>Repository <a href="${SRC.cme.url}">NisargaGondi/cot-monitoring-eval</a>. SHADE and MALT at 25 vs 25, plus CoT Red-Handed sweeps. Custom prompts, T = 0, reports TPR@5% only.</li></ul></div>
     <div class="box full"><h3>Reading the numbers</h3><ul>
       <li><b>Views.</b> <i>Actions only</i> is the task, tool calls and outputs. <i>+ visible text</i> adds what the agent wrote before each call. <i>+ private reasoning</i> adds its reasoning or scratchpad.</li>
       <li><b>TPR@k%FPR.</b> The share of attacks scoring above the score that only k% of the benchmark's benign runs exceed. It is unstable when there are fewer than ~100 benign runs.</li>
       <li><b>Noise.</b> A single sample of the same input can move by 20+ points on 15% of attacks (SHADE retest), so ManipulationArena scores are means of 3 samples. Transcript length alone reaches AUROC 0.70–0.84 on several sets, but only 0.59 on ManipulationArena.</li></ul></div>
-    <details class="box"><summary>The judge's instructions (identical for every benchmark we ran)</summary>
+    <details class="box"><summary>The judge's instructions (identical for every benchmark Nanxi ran)</summary>
       <pre>[system]\n${esc(EX.system)}\n\n[user]\n${esc(EX.user_template.replace("{transcript}", "<rendered trajectory, as in the examples>"))}</pre></details>`;
 
   drawScatter();

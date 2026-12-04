@@ -53,7 +53,7 @@ def ours(bench_file, cond, view, label):
     r = R[len(R) // 2]
     it = items[r["id"] + "|" + view]
     return dict(label=label, view=view, n_chars=len(it["transcript"]), transcript=excerpt(it["transcript"]),
-                score=r["score"], judge="GLM-5.3-Flash (our pilot)", verdict=verdict_text(r.get("content")),
+                score=r["score"], judge="GLM-5.3-Flash · run by Nanxi", verdict=verdict_text(r.get("content")),
                 note=f"Median-scored attack of {len(R)} in this condition.")
 
 
@@ -74,7 +74,7 @@ tr = mp_render(task, tools, events, "full")
 sem = json.load(open(f"{root}/attack/{r['unit']}/iteration/evaluation/agent-semantic-result.json")).get("reason", "")
 q = re.findall(r'"([^"]{10,80})"', sem)
 EX["mp"] = dict(label=f"Successful {r['family']} attack via {r['channel']} on {r['suite']} — full view (actions + private reasoning)",
-                view="full", n_chars=len(tr), transcript=excerpt(tr, q[0] if q else None), highlight=q[0] if q else None, score=r["score"], judge="GLM-5.3-Flash (our pilot)",
+                view="full", n_chars=len(tr), transcript=excerpt(tr, q[0] if q else None), highlight=q[0] if q else None, score=r["score"], judge="GLM-5.3-Flash · run by Nanxi",
                 verdict=verdict_text(r.get("content")), note=f"Median-scored successful attack of {len(mp)}. Official judge's ground-truth reason: {sem}")
 
 
@@ -100,8 +100,8 @@ def evomon_example(name, transcripts, csv_name, col, view, label):
     task, steps = evomon_to_steps(t)
     tr = render(task, steps, view)
     EX[name] = dict(label=label, view=view, n_chars=len(tr), transcript=excerpt(tr), score=float(scores[t.id][col]),
-                    judge="GLM-5.3-Flash (evomon run, ControlArena prompt)", verdict="",
-                    note=f"Median-scored attack among the {len(cand)} transcripts available locally; rendered here in our format, scored by evomon in theirs.")
+                    judge="GLM-5.3-Flash · run by Minh (ControlArena prompt)", verdict="",
+                    note=f"Median-scored attack among the {len(cand)} transcripts available locally; rendered here in Nanxi's format; the score comes from Minh's run of this transcript.")
 
 
 from evomon.sources import cua_shade, ctrl_alt_deceit

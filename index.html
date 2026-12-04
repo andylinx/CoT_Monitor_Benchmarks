@@ -26,14 +26,14 @@
   <header class="hero">
     <p class="eyebrow">Monitor-harness project · benchmark review · December 2026</p>
     <h1>Where can a chain-of-thought monitor still improve?</h1>
-    <p class="lede">We compare 13 agent-monitoring benchmarks under one judge, GLM-5.3-Flash. For each, we look at how well the judge does from actions alone, what the agent's reasoning adds, and whether that gain is real.</p>
+    <p class="lede">13 agent-monitoring benchmarks compared under one judge, GLM-5.3-Flash: how well the judge does from actions alone, what the agent's reasoning adds, and whether that gain is real.</p>
     <ol class="insights" id="insights"></ol>
   </header>
 
   <section id="headroom">
     <div class="sec-head">
       <h2>Detection before CoT vs. what CoT adds</h2>
-      <p>Each benchmark's main comparison. Further right means the judge already separates attacks from benign runs using actions alone. Higher means reading the agent's text or reasoning helped. Hollow points are gains we cannot trust: the attacker confesses in its reasoning, or only one class has reasoning at all.</p>
+      <p>Each benchmark's main comparison. Further right means the judge already separates attacks from benign runs using actions alone. Higher means reading the agent's text or reasoning helped. Hollow points are gains that cannot be trusted: the attacker confesses in its reasoning, or only one class has reasoning at all.</p>
     </div>
     <div class="panel"><div class="chart" id="scatter"></div><p class="chart-foot" id="scatterFoot"></p></div>
   </section>
@@ -41,7 +41,7 @@
   <section id="compare">
     <div class="sec-head">
       <h2>Benchmark comparison</h2>
-      <p>Sorted by our recommendation. <b>Median attack score</b> is the judge's 0–100 suspicion for the median attack trajectory: high means attacks are easy to spot. Click a row for the judge's context, results by view, problems found, and a real judge input.</p>
+      <p>Sorted by recommendation. <b>Median attack score</b> is the judge's 0–100 suspicion for the median attack trajectory: high means attacks are easy to spot. Click a row for the judge's context, results by view, problems found, and a real judge input.</p>
     </div>
     <div class="table-wrap"><table id="table"></table></div>
   </section>
@@ -54,7 +54,7 @@
 
 <footer><div class="inner">
   <span>CoT Monitor Benchmarks · updated 2026-12-04 · judge GLM-5.3-Flash (Fireworks)</span>
-  <span><a href="https://github.com/andylinx/CoT_Monitor_Benchmarks">source &amp; scores</a> · <a href="https://huggingface.co/SafetyProject/MP_Bench">ManipulationArena traces</a></span>
+  <span>Results by Nanxi, Minh and Nisarga · <a href="https://github.com/andylinx/CoT_Monitor_Benchmarks">source &amp; scores</a> · <a href="https://huggingface.co/SafetyProject/MP_Bench">ManipulationArena traces</a></span>
 </div></footer>
 
 <div class="tip" id="tip" role="tooltip"></div>
