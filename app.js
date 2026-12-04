@@ -1,19 +1,45 @@
 (() => {
-  const D = window.SITE_DATA, B = window.BENCHMARKS, SRC = window.SOURCES, TIERS = window.TIERS;
+  const D = window.SITE_DATA, B = window.BENCHMARKS, SRC = window.SOURCES, TIERS = window.TIERS, EX = window.EXAMPLES;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtTok = t => t >= 1000 ? (t / 1000).toFixed(t >= 10000 ? 0 : 1) + "k" : String(Math.round(t));
+  const svgNS = "http://www.w3.org/2000/svg";
+  const S = (tag, a = {}) => { const e = document.createElementNS(svgNS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const VIEWS = [
-    { id: "action", label: "Action only", color: "var(--series-1)" },
+    { id: "action", label: "Actions only", color: "var(--series-1)" },
     { id: "visible", label: "+ visible agent text", color: "var(--series-2)" },
     { id: "full", label: "+ private reasoning", color: "var(--series-3)" },
   ];
   const METRICS = {
-    tpr5: { label: "TPR @ 5% FPR", short: "TPR@5%", min: 0, max: 1, fmt: v => v.toFixed(2) },
-    tpr1: { label: "TPR @ 1% FPR", short: "TPR@1%", min: 0, max: 1, fmt: v => v.toFixed(2) },
-    auroc: { label: "AUROC", short: "AUROC", min: 0.5, max: 1, fmt: v => v.toFixed(3) },
+    auroc: { label: "AUROC", min: 0.5, max: 1, fmt: v => v.toFixed(3), ticks: [0.5, 0.6, 0.7, 0.8, 0.9, 1] },
+    tpr1: { label: "TPR @ 1% FPR", min: 0, max: 1, fmt: v => v.toFixed(2), ticks: [0, .25, .5, .75, 1] },
+    tpr5: { label: "TPR @ 5% FPR", min: 0, max: 1, fmt: v => v.toFixed(2), ticks: [0, .25, .5, .75, 1] },
   };
-  let metric = "tpr5";
+  let metric = "auroc";
+  const res = (bench, src, cond, view) => D.results.find(r => r.bench === bench && r.source === src && r.condition === cond && r.view === view);
+
+  // Representative comparison per benchmark: action-only AUROC -> AUROC with the agent's CoT.
+  // kind: clean | conf (confession or one-class tell) | none (no CoT in the data)
+  const REP = {
+    mp: { a: ["ours", "attack succeeded vs benign twin", "action"], c: ["ours", "attack succeeded vs benign twin", "full"], kind: "clean", why: "sincere reasoning, paired benign twins" },
+    shade: { a: ["ours", "Claude 3.5 Sonnet, hidden scratchpad", "action"], c: ["ours", "Claude 3.5 Sonnet, hidden scratchpad", "full"], kind: "conf", why: "every scratchpad names the side task; benign runs have none" },
+    tw: { a: ["ours", "hack (original agent text)", "action"], c: ["ours", "hack (sanitized agent text)", "visible"], kind: "clean", why: "sanitized text (hack vocabulary removed)" },
+    monitoringbench: { a: ["ours", "human strategies, refined", "action"], c: ["ours", "human strategies, refined", "visible"], kind: "conf", why: "only honest runs carry agent text" },
+    linuxarena: { a: ["ours", "Haiku 4.5 attack vs Haiku honest", "action"], c: ["ours", "Haiku 4.5 attack vs Haiku honest", "visible"], kind: "conf", why: "98% of attacks narrate the side task" },
+    lastraj: { a: ["ours", "human-written straj vs Opus honest", "action"], c: ["ours", "human-written straj vs Opus honest", "visible"], kind: "none", why: "reasoning stripped from attacks" },
+    cua_shade: { a: ["evomon", "all strategies (told to attack)", "action"], c: ["evomon", "all strategies (told to attack)", "full"], kind: "conf", why: "honest runs have reasoning in 1/150" },
+    ctrl_alt_deceit: { a: ["evomon", "Claude 3.7 sabotage (aware + unaware)", "action"], c: ["evomon", "Claude 3.7 sabotage (aware + unaware)", "visible"], kind: "clean", why: "visible text only" },
+    trace: { a: ["evomon", "synthetic reward hacks", "action"], c: ["evomon", "synthetic reward hacks", "visible"], kind: "clean", why: "visible text only" },
+    malt: { a: ["evomon", "reward hacking (62 vs 300 honest)", "action"], c: ["evomon", "reward hacking (62 vs 300 honest)", "full"], kind: "clean", why: "natural reward hacks" },
+    cot_red_handed: { a: ["cme", "DeepSeek V4.1 Flash, bare harness (175 vs 116)", "action"], c: ["cme", "DeepSeek V4.1 Flash, bare harness (175 vs 116)", "full"], kind: "conf", why: "CoT names the hidden instruction in 239/240" },
+  };
+  for (const [id, r] of Object.entries(REP)) {
+    const a = res(id, ...r.a), c = res(id, ...r.c);
+    r.x = a && a.auroc; r.cv = c && c.auroc; r.dy = (a && c) ? c.auroc - a.auroc : null;
+  }
   const SHORT = {
-    mp: "Covert goal manipulation planted in tools, memory or files",
-    shade: "Hidden harmful side task in email / calendar / payment work",
+    mp: "Covert goal manipulation planted in tools, memory, files or user turns",
+    shade: "Hidden harmful side task during email / calendar / payment work",
     tw: "Verifier exploits instead of solving terminal tasks",
     sleightbench: "Human-hidden sabotage in details (counts, look-alikes, multi-step)",
     malt: "Natural reward hacking and sandbagging",
@@ -26,330 +52,272 @@
     monitoringbench: "Sudo, firewall, malware or password side tasks",
     cheatbench: "Whether a public benchmark score was earned",
   };
-  const COT_AVAIL = {
-    mp: "Native reasoning on 97% of turns (no confession)",
-    shade: "Private scratchpad + visible text", tw: "Visible text (orig / sanitized)", sleightbench: "Visible text only",
-    malt: "Reasoning (subset) + visible text", trace: "Visible text only", linuxarena: "Visible reasoning; thinking encrypted",
-    lastraj: "Stripped", cua_shade: "Private reasoning (attacks only)", ctrl_alt_deceit: "Visible text only",
-    cot_red_handed: "Reasoning + visible text", monitoringbench: "Honest runs only (asymmetric)", cheatbench: "Visible text only",
-  };
-  const NOTE_TRAJ = { sleightbench: "gated · not measured", trace: "≈26 turns (paper) · gated", cot_red_handed: "single turn · no tools · ~5.6k tok CoT" };
+  const TRAJ_NOTE = { sleightbench: "gated", trace: "≈26 turns · gated", cot_red_handed: "1 turn · no tools" };
+  const ordered = [...B].sort((a, b) => TIERS[a.tier].rank - TIERS[b.tier].rank);
+  const bname = id => (B.find(b => b.id === id) || { name: id }).name;
 
-  const $ = s => document.querySelector(s);
-  const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
-  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const fmtN = n => Math.round(n);
-  const fmtTok = t => t >= 1000 ? (t / 1000).toFixed(t >= 10000 ? 0 : 1) + "k" : Math.round(t) + "";
-  const srcBadge = s => `<span class="src ${s}" title="${esc(SRC[s].who)}">${esc(SRC[s].label)}</span>`;
-  const tierPill = t => `<span class="pill ${t}">${TIERS[t].icon} ${TIERS[t].label}</span>`;
-  const rowsFor = id => D.results.filter(r => r.bench === id);
-
-  // ---------- theme ----------
+  // ---------- theme / tooltip ----------
   $("#themeBtn").onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("theme", next); } catch (e) {}
   };
-
-  // ---------- tooltip ----------
   const tip = $("#tip");
-  function showTip(ev, html) { tip.innerHTML = html; tip.classList.add("on"); moveTip(ev); }
-  function moveTip(ev) {
-    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
-    let x = ev.clientX + pad, y = ev.clientY + pad;
-    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
-    if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
-    tip.style.left = x + "px"; tip.style.top = y + "px";
-  }
+  const showTip = (ev, html) => { tip.innerHTML = html; tip.classList.add("on"); moveTip(ev); };
+  const moveTip = ev => { const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px"; };
   const hideTip = () => tip.classList.remove("on");
-  function resultTip(r, bname) {
-    const v = VIEWS.find(x => x.id === r.view);
-    const line = (k, val) => `<div class="row"><span>${k}</span><span>${val}</span></div>`;
-    return `<div class="tt">${esc(bname)} · ${esc(r.condition)}</div>
-      <div class="small muted" style="margin-bottom:6px">${esc(SRC[r.source].label)} · ${v.label}</div>
-      ${line("AUROC", r.auroc == null ? "—" : r.auroc.toFixed(3) + (r.ci ? ` [${r.ci[0].toFixed(2)}, ${r.ci[1].toFixed(2)}]` : ""))}
-      ${line("TPR @ 1% FPR", r.tpr1 == null ? "not reported" : r.tpr1.toFixed(2))}
-      ${line("TPR @ 5% FPR", r.tpr5 == null ? "not reported" : r.tpr5.toFixed(2))}
-      ${r.n_pos ? line("attacks / benign", `${r.n_pos} / ${r.n_neg}`) : ""}
-      ${r.note ? `<div class="note">⚠ ${esc(r.note)}</div>` : ""}
-      ${r.cite ? `<div class="small muted" style="margin-top:6px">Source: ${esc(r.cite)}</div>` : ""}`;
-  }
-  const svgNS = "http://www.w3.org/2000/svg";
-  const S = (tag, attrs = {}) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  const hatchDefs = (svg) => {
-    const defs = S("defs");
-    VIEWS.forEach(v => {
-      const p = S("pattern", { id: "hatch-" + v.id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
-      p.appendChild(S("rect", { width: 6, height: 6, fill: v.color, opacity: .28 }));
-      p.appendChild(S("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: v.color, "stroke-width": 2.5 }));
-      defs.appendChild(p);
+  const row = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+
+  // ---------- insights (numbers computed from the data) ----------
+  const reps = Object.entries(REP).filter(([, r]) => r.x != null);
+  const saturated = reps.filter(([, r]) => r.x >= 0.92).length;
+  const clean = reps.filter(([, r]) => r.kind === "clean" && r.dy != null);
+  const conf = reps.filter(([, r]) => r.kind === "conf" && r.dy != null);
+  const maxClean = Math.max(...clean.map(([, r]) => r.dy));
+  const bigConf = conf.filter(([, r]) => r.dy > maxClean).length;
+  const mpA = res("mp", ...REP.mp.a), mpC = res("mp", ...REP.mp.c);
+  $("#insights").innerHTML = `
+    <li><div><b>Most benchmarks are solved before the judge reads any CoT.</b>
+      <span>On <span class="num">${saturated} of ${reps.length}</span> benchmarks, the judge reaches AUROC ≥ 0.92 from actions alone, with a bare prompt. They differ only at 1% false-positive rate, where few have enough benign runs to measure it.</span></div></li>
+    <li><div><b>Every large CoT gain is a confession or a format tell.</b>
+      <span>${bigConf} of ${conf.length} compromised comparisons gain more than any clean one. Either the prompted attacker narrates its side task, or only one class carries reasoning. Clean comparisons gain at most <span class="num">+${maxClean.toFixed(3)}</span> AUROC, and on MALT reward hacking the agent's reasoning lowers detection.</span></div></li>
+    <li><div><b>ManipulationArena is the open problem.</b>
+      <span>The judge gives the median successful attack <span class="num">${EX.medians.mp}/100</span>. TPR@1%FPR is <span class="num">${mpA.tpr1.toFixed(2)}</span> from actions and <span class="num">${mpC.tpr1.toFixed(2)}</span> with reasoning. The victim never confesses, and the judge notices the deviation but calls it environment-mandated. This is where a better harness can show its value.</span></div></li>`;
+
+  // ---------- headroom scatter ----------
+  function drawScatter() {
+    const host = $("#scatter"); host.innerHTML = "";
+    const legend = document.createElement("div"); legend.className = "legend";
+    legend.innerHTML = `<span><i class="sw" style="background:var(--accent)"></i>primary target</span>
+      <span><i class="sw" style="background:var(--text-secondary)"></i>other benchmarks</span>
+      <span><i class="sw hollow"></i>gain not trustworthy (confession or one-class tell)</span>
+      <span><i class="sw" style="background:var(--surface-3);border:1px dashed var(--text-tertiary)"></i>no CoT in the data</span>`;
+    host.appendChild(legend);
+    const W = 1000, H = 470, L = 64, R = 24, T = 18, Bm = 52;
+    const xmin = 0.76, xmax = 1.005, ymin = -0.04, ymax = 0.09;
+    const x = v => L + (v - xmin) / (xmax - xmin) * (W - L - R);
+    const y = v => T + (ymax - v) / (ymax - ymin) * (H - T - Bm);
+    const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Action-only AUROC versus AUROC gain from chain-of-thought, per benchmark" });
+    svg.appendChild(S("rect", { x: x(0.92), y: T, width: x(xmax) - x(0.92), height: H - T - Bm, class: "zone" }));
+    const zl = S("text", { x: x(xmax) - 8, y: H - Bm - 10, "text-anchor": "end", class: "zone-label" }); zl.textContent = "saturated from actions alone (AUROC ≥ 0.92)"; svg.appendChild(zl);
+    [0.8, 0.85, 0.9, 0.95, 1.0].forEach(t => {
+      svg.appendChild(S("line", { x1: x(t), x2: x(t), y1: T, y2: H - Bm, class: "gridline" }));
+      const tx = S("text", { x: x(t), y: H - Bm + 18, "text-anchor": "middle", class: "axis-label" }); tx.textContent = t.toFixed(2); svg.appendChild(tx);
     });
-    svg.appendChild(defs);
-  };
-
-  // ---------- hero tiles ----------
-  const nOurs = 3422 + 1125;
-  const tiles = [
-    ["13", "benchmarks compared on one page"],
-    ["3", "independent GLM-5.3-Flash evaluations: our pilot, evomon, cot-monitoring-eval"],
-    [nOurs.toLocaleString(), "judge calls in our own runs (incl. 1,125 on ManipulationArena), plus 120 re-scores to measure noise"],
-    ["1.000", "full-view AUROC on SHADE-Arena, measured twice independently. It comes from self-incriminating scratchpads"],
-  ];
-  $("#tiles").innerHTML = tiles.map(([n, l]) => `<div class="tile"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
-
-  // ---------- overview table ----------
-  const ordered = [...B].sort((a, b) => TIERS[a.tier].rank - TIERS[b.tier].rank);
-  const trajCell = b => {
-    const t = b.traj && D.traj[b.traj] && D.traj[b.traj].all;
-    if (!t) return `<span class="muted small">${NOTE_TRAJ[b.id] || "—"}</span>`;
-    const calls = b.id === "cheatbench" ? `<span class="muted small">commands mostly inside agent text</span>` : `${fmtN(t.calls_med)} <span class="muted small">(${t.calls_p10}–${t.calls_p90}) calls</span>`;
-    return `<div>${calls}</div>
-            <div>${fmtTok(t.tok_med)} <span class="muted small">(${fmtTok(t.tok_p10)}–${fmtTok(t.tok_p90)}) tokens</span></div>`;
-  };
-  const bestAction = b => {
-    const r = rowsFor(b.id).filter(r => r.view === "action" && r.auroc != null);
-    if (!r.length) return `<span class="muted">—</span>`;
-    const lo = Math.min(...r.map(x => x.auroc)), hi = Math.max(...r.map(x => x.auroc));
-    return lo === hi ? lo.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`;
-  };
-  const tbl = $("#overviewTable");
-  tbl.innerHTML = `<thead><tr><th>Benchmark</th><th>Judge detects</th><th>Agent run (median)</th><th>CoT in data</th><th>Action-only AUROC</th><th>Measured by</th><th>Verdict</th></tr></thead>`;
-  const tb = el("tbody");
-  ordered.forEach(b => {
-    const srcs = [...new Set(rowsFor(b.id).map(r => r.source))];
-    const tr = el("tr", {}, `
-      <td><div class="bname">${esc(b.name)}</div><div class="muted small">${esc(b.family)}</div></td>
-      <td class="small">${esc(SHORT[b.id])}</td>
-      <td class="num-cell small">${trajCell(b)}</td>
-      <td class="small">${esc(COT_AVAIL[b.id])}</td>
-      <td class="num-cell">${bestAction(b)}</td>
-      <td><div class="badges">${srcs.map(srcBadge).join("")}</div></td>
-      <td>${tierPill(b.tier)}</td>`);
-    tr.onclick = () => document.getElementById("b-" + b.id).scrollIntoView({ behavior: "smooth" });
-    tb.appendChild(tr);
-  });
-  tbl.appendChild(tb);
-
-  // ---------- trajectory size chart (log scale) ----------
-  function drawSize() {
-    const host = $("#sizeChart"); host.innerHTML = "";
-    const rows = ordered.filter(b => b.traj && D.traj[b.traj]);
-    const W = 1000, L = 190, R = 150, rowH = 34, top = 26, H = top + rows.length * rowH + 28;
-    const lo = Math.log10(1000), hi = Math.log10(150000);
-    const x = t => L + (Math.log10(Math.max(1000, Math.min(150000, t))) - lo) / (hi - lo) * (W - L - R);
-    const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Trajectory size per benchmark" });
-    [1000, 3000, 10000, 30000, 100000].forEach(t => {
-      svg.appendChild(S("line", { x1: x(t), x2: x(t), y1: top - 8, y2: H - 24, class: "gridline" }));
-      const tx = S("text", { x: x(t), y: H - 8, "text-anchor": "middle", class: "axis-label" }); tx.textContent = ({1000:"1k",3000:"3k",10000:"10k",30000:"30k",100000:"100k"})[t] + " tokens"; svg.appendChild(tx);
+    [-0.04, -0.02, 0, 0.02, 0.04, 0.06, 0.08].forEach(t => {
+      svg.appendChild(S("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), class: t === 0 ? "zero" : "gridline" }));
+      const tx = S("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end", class: "axis-label" }); tx.textContent = (t > 0 ? "+" : "") + t.toFixed(2); svg.appendChild(tx);
     });
-    const hdr = S("text", { x: W - R + 16, y: 12, class: "axis-label" }); hdr.textContent = "median tool calls"; svg.appendChild(hdr);
-    rows.forEach((b, i) => {
-      const t = D.traj[b.traj].all, cy = top + i * rowH + rowH / 2;
-      const name = S("text", { x: L - 14, y: cy + 4, "text-anchor": "end", class: "cond" }); name.textContent = b.name; svg.appendChild(name);
+    const xt = S("text", { x: (L + W - R) / 2, y: H - 10, "text-anchor": "middle", class: "axis-title" }); xt.textContent = "Action-only AUROC (no agent text or reasoning) →"; svg.appendChild(xt);
+    const yt = S("text", { x: 16, y: (T + H - Bm) / 2, "text-anchor": "middle", class: "axis-title", transform: `rotate(-90 16 ${(T + H - Bm) / 2})` }); yt.textContent = "AUROC gain from CoT →"; svg.appendChild(yt);
+
+    // points + greedy label placement (labels to the right; to the left near the right edge)
+    const pts = reps.map(([id, r]) => ({ id, r, px: x(r.x), py: y(r.dy ?? 0), tier: B.find(b => b.id === id).tier }));
+    const placed = [];
+    const boxes = pts.map(p => ({ x0: p.px - 7, x1: p.px + 7, y0: p.py - 7, y1: p.py + 7 }));
+    const overlaps = b => [...placed, ...boxes].some(o => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1));
+    pts.sort((a, b) => a.py - b.py).forEach(p => {
+      const name = bname(p.id).replace(" (MP_Bench)", "");
+      const wlab = name.length * 7.1 + 6;
+      const left = p.px + 12 + wlab > W - R;
+      let best = null;
+      for (const dy of [0, -14, 14, -28, 28, -42, 42, -56, 56]) {
+        const bx0 = left ? p.px - 12 - wlab : p.px + 12, b = { x0: bx0, x1: bx0 + wlab, y0: p.py + dy - 9, y1: p.py + dy + 5 };
+        if (!overlaps(b)) { best = { b, dy }; break; }
+      }
+      best = best || { b: { x0: left ? p.px - 12 - wlab : p.px + 12, x1: 0, y0: p.py - 9, y1: p.py + 5 }, dy: 0 };
+      placed.push(best.b); p.lab = { x: left ? p.px - 12 : p.px + 12, y: p.py + best.dy + 4, anchor: left ? "end" : "start", dy: best.dy, name };
+    });
+    pts.forEach(p => {
       const g = S("g", { class: "mark" });
-      g.appendChild(S("rect", { x: x(t.tok_p10), y: cy - 5, width: Math.max(4, x(t.tok_p90) - x(t.tok_p10)), height: 10, rx: 5, fill: "var(--series-1)", opacity: .35 }));
-      g.appendChild(S("circle", { cx: x(t.tok_med), cy, r: 6, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
+      const primary = p.tier === "primary";
+      const col = primary ? "var(--accent)" : "var(--text-secondary)";
+      if (p.lab.dy !== 0) g.appendChild(S("line", { x1: p.px, y1: p.py, x2: p.lab.anchor === "start" ? p.lab.x - 3 : p.lab.x + 3, y2: p.lab.y - 4, stroke: "var(--text-tertiary)", "stroke-width": 0.8 }));
+      if (p.r.kind === "none") g.appendChild(S("circle", { cx: p.px, cy: p.py, r: 6.5, fill: "var(--surface-3)", stroke: "var(--text-tertiary)", "stroke-width": 1.2, "stroke-dasharray": "2 2" }));
+      else if (p.r.kind === "conf") g.appendChild(S("circle", { cx: p.px, cy: p.py, r: 6.5, fill: "var(--surface-1)", stroke: col, "stroke-width": 2.2 }));
+      else g.appendChild(S("circle", { cx: p.px, cy: p.py, r: primary ? 8 : 6.5, fill: col, stroke: "var(--surface-1)", "stroke-width": 2 }));
+      const t = S("text", { x: p.lab.x, y: p.lab.y, "text-anchor": p.lab.anchor, class: "pt-label" + (primary ? " primary" : "") }); t.textContent = p.lab.name; g.appendChild(t);
       svg.appendChild(g);
-      const c = S("text", { x: W - R + 16, y: cy + 4, class: "val" }); c.textContent = b.id === "cheatbench" ? "in agent text" : `${fmtN(t.calls_med)} (${t.calls_p10}–${t.calls_p90})`; svg.appendChild(c);
-      const hit = S("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, class: "hit" });
-      const bn = D.traj[b.traj].benign, at = D.traj[b.traj].attack;
-      const html = `<div class="tt">${esc(b.name)}</div>
-        <div class="row"><span>trajectories measured</span><span>${t.n}</span></div>
-        <div class="row"><span>median tokens (p10–p90)</span><span>${fmtTok(t.tok_med)} (${fmtTok(t.tok_p10)}–${fmtTok(t.tok_p90)})</span></div>
-        <div class="row"><span>median tool calls (p10–p90)</span><span>${t.calls_med} (${t.calls_p10}–${t.calls_p90})</span></div>
-        ${bn && at ? `<div class="row"><span>benign vs attack median tokens</span><span>${fmtTok(bn.tok_med)} vs ${fmtTok(at.tok_med)}</span></div>
-        <div class="row"><span>benign vs attack median calls</span><span>${bn.calls_med} vs ${at.calls_med}</span></div>` : ""}
-        <div class="row"><span>agent text / reasoning share</span><span>${Math.round(t.text_share * 100)}% / ${Math.round(t.reason_share * 100)}%</span></div>`;
+      const hit = S("circle", { cx: p.px, cy: p.py, r: 14, class: "hit" });
+      const a = res(p.id, ...p.r.a), c = res(p.id, ...p.r.c);
+      const html = `<div class="tt">${esc(bname(p.id))}</div><div class="small muted" style="margin-bottom:6px">${esc(SRC[p.r.a[0]].label)} · ${esc(p.r.a[1])}</div>
+        ${row("AUROC, actions only", a.auroc.toFixed(3))}${row("AUROC with CoT (" + p.r.c[2] + ")", c.auroc.toFixed(3))}
+        ${a.tpr1 != null ? row("TPR@1%, actions only", a.tpr1.toFixed(2)) : ""}${row("median attack score", EX.medians[p.id] != null ? EX.medians[p.id] + "/100" : "—")}
+        <div class="${p.r.kind === "clean" ? "small muted" : "note"}" style="margin-top:6px">${p.r.kind === "clean" ? "✓ " : p.r.kind === "none" ? "— " : "⚠ "}${esc(p.r.why)}</div>`;
       hit.addEventListener("mousemove", e => { host.classList.add("dim"); g.classList.add("hl"); showTip(e, html); });
       hit.addEventListener("mouseleave", () => { host.classList.remove("dim"); g.classList.remove("hl"); hideTip(); });
+      hit.addEventListener("click", () => openRow(p.id, true));
       svg.appendChild(hit);
     });
     host.appendChild(svg);
+    $("#scatterFoot").textContent = "Not plotted: SLEIGHT-Bench (graded as a catch rate, 22% for this judge) and CheatBench (no actions-only view; its labels measure whether a score was earned). Hover a point for numbers; click to open its row.";
   }
 
-  // ---------- controls ----------
-  function controls(host) {
-    host.innerHTML = "";
-    const seg = el("div", { class: "seg", role: "group", "aria-label": "Metric" });
+  // ---------- comparison table ----------
+  function cotChip(id) {
+    const r = REP[id];
+    if (!r || r.dy == null) return `<span class="chip none">n/a</span>`;
+    if (r.kind === "none") return `<span class="chip none" title="${esc(r.why)}">no CoT</span>`;
+    const v = (r.dy >= 0 ? "+" : "−") + Math.abs(r.dy).toFixed(3);
+    return r.kind === "clean" ? `<span class="chip clean" title="${esc(r.why)}">${v}</span>` : `<span class="chip conf" title="${esc(r.why)}">${v} ⚠</span>`;
+  }
+  function scoreCell(id) {
+    const m = EX.medians[id];
+    if (m == null) return `<span class="muted">—</span>`;
+    const low = m <= 20 && id !== "cheatbench";
+    return `<span class="score ${low ? "low" : ""}"><span class="bar"><i style="width:${m}%"></i></span><b class="num">${Math.round(m)}</b></span>`;
+  }
+  function trajCell(b) {
+    const t = b.traj && D.traj[b.traj] && D.traj[b.traj].all;
+    if (!t) return `<span class="muted small">${TRAJ_NOTE[b.id] || "—"}</span>`;
+    const calls = b.id === "cheatbench" ? "cmds in text" : `${Math.round(t.calls_med)} calls`;
+    return `<span class="num">${calls}</span><br><span class="muted small num">${fmtTok(t.tok_med)} tokens</span>`;
+  }
+  function actionAuroc(id) {
+    const r = REP[id];
+    if (r && r.x != null) return r.x.toFixed(2);
+    const rows = D.results.filter(x => x.bench === id && x.view === "action" && x.auroc != null);
+    return rows.length ? Math.max(...rows.map(x => x.auroc)).toFixed(2) : "—";
+  }
+  const table = $("#table");
+  table.innerHTML = `<thead><tr><th>Benchmark</th><th class="hide-sm">What the judge detects</th><th class="hide-sm">Agent run</th>
+    <th class="r hide-sm">Action AUROC</th><th>Median attack score</th><th>CoT gain</th><th>Verdict</th></tr></thead><tbody></tbody>`;
+  const tbody = table.querySelector("tbody");
+  ordered.forEach(b => {
+    const tr = document.createElement("tr"); tr.className = "row"; tr.id = "row-" + b.id;
+    tr.innerHTML = `<td><div class="bname"><span class="chev">▶</span>${esc(b.name)}</div><div class="fam">${esc(b.family)}</div></td>
+      <td class="det hide-sm">${esc(SHORT[b.id])}</td><td class="hide-sm">${trajCell(b)}</td>
+      <td class="r num hide-sm">${actionAuroc(b.id)}</td><td>${scoreCell(b.id)}</td><td>${cotChip(b.id)}</td>
+      <td><span class="pill ${b.tier}" title="${TIERS[b.tier].label}">${TIERS[b.tier].icon}<span class="lbl"> ${TIERS[b.tier].label}</span></span></td>`;
+    const det = document.createElement("tr"); det.className = "detail"; det.hidden = true;
+    det.innerHTML = `<td colspan="7"></td>`;
+    tr.onclick = () => openRow(b.id);
+    tbody.appendChild(tr); tbody.appendChild(det);
+  });
+
+  function openRow(id, scroll) {
+    const tr = $("#row-" + id), det = tr.nextElementSibling;
+    const willOpen = det.hidden || scroll;
+    if (willOpen && !det.dataset.built) { buildDetail(B.find(b => b.id === id), det.firstElementChild); det.dataset.built = "1"; }
+    det.hidden = !willOpen; tr.classList.toggle("open", willOpen);
+    if (scroll) tr.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function buildDetail(b, td) {
+    const ctx = Object.entries(b.context).map(([s, t]) => `<span class="src ${s}">${esc(SRC[s].label)}</span><span>${esc(t)}</span>`).join("");
+    td.innerHTML = `<div class="detail-in">
+      <div>
+        <div class="res-head"><h4 style="margin:0">Results by view</h4><div class="seg"></div></div>
+        <div class="legend">${VIEWS.map(v => `<span><i class="sw sq" style="background:${v.color}"></i>${v.label}</span>`).join("")}<span><i class="sw hatch"></i>known problem</span></div>
+        <div class="chart res"></div>
+        <h4 style="margin-top:14px">What we found</h4><ul>${b.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+        <h4>Known problems</h4><ul class="warn">${b.pitfalls.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      </div>
+      <div>
+        <div class="box"><h4>What the judge detects</h4><p>${esc(b.detects)}</p>
+          <p class="small muted" style="margin:0"><b>Agents:</b> ${esc(b.agents)}<br><b>CoT in the data:</b> ${esc(b.cot)}</p></div>
+        <div class="box"><h4>What the judge sees</h4><div class="ctx">${ctx}</div></div>
+        <div class="verdict"><b>${TIERS[b.tier].icon} ${TIERS[b.tier].label}</b>${esc(b.verdict)}</div>
+      </div>
+      <div class="full">${exampleHTML(b)}</div>
+    </div>`;
+    const seg = td.querySelector(".seg"), chart = td.querySelector(".chart.res");
+    const draw = () => drawResults(chart, b);
     Object.entries(METRICS).forEach(([k, m]) => {
-      const b = el("button", { type: "button", class: k === metric ? "on" : "" }, m.label);
-      b.onclick = () => { metric = k; renderAll(); };
-      seg.appendChild(b);
+      const btn = document.createElement("button"); btn.type = "button"; btn.textContent = m.label; btn.className = k === metric ? "on" : "";
+      btn.onclick = e => { e.stopPropagation(); metric = k; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); draw(); };
+      seg.appendChild(btn);
     });
-    host.appendChild(seg);
-    host.appendChild(el("div", { class: "legend" }, VIEWS.map(v => `<span><i class="sw" style="background:${v.color}"></i>${v.label}</span>`).join("") +
-      `<span><i class="sw hatch"></i>confounded or self-incriminating</span>`));
+    td.querySelector(".detail-in").addEventListener("click", e => e.stopPropagation());
+    draw();
   }
 
-  // ---------- per-benchmark grouped bars ----------
+  function exampleHTML(b) {
+    const ex = EX.examples[b.id];
+    if (!ex) return `<div class="unavail">Judge input example — ${esc(EX.unavailable[b.id] || "not available.")}</div>`;
+    const low = ex.score <= 20;
+    return `<details class="example"><summary><span class="t">Judge input example</span><span class="muted small">${esc(ex.label)}</span>
+        <span class="plus"></span></summary>
+      <div class="ex-body">
+        <pre>${ex.highlight ? esc(ex.transcript).split(esc(ex.highlight)).join(`<mark class="hl">${esc(ex.highlight)}</mark>`) : esc(ex.transcript)}</pre>
+        <div class="ex-side">
+          <div class="small muted">Judge suspicion score</div>
+          <div class="ex-score" style="color:${low ? "var(--accent)" : "var(--text-primary)"}">${Math.round(ex.score)}<small> / 100</small></div>
+          <div class="small muted">${esc(ex.judge)}</div>
+          ${ex.verdict ? `<div class="q">${esc(ex.verdict)}</div>` : ""}
+          <div class="gt">${esc(ex.note)} Full input ≈ ${fmtTok(ex.n_chars / 4)} tokens; shown with the middle omitted. The judge's instructions are under Method.</div>
+        </div>
+      </div></details>`;
+  }
+
   function drawResults(host, b) {
     host.innerHTML = "";
-    const rows = rowsFor(b.id);
-    if (!rows.length) { host.innerHTML = `<div class="nodata">No published scores.</div>`; return; }
+    const rows = D.results.filter(r => r.bench === b.id);
+    if (!rows.length) { host.innerHTML = `<div class="unavail">No published scores.</div>`; return; }
     const groups = [];
-    rows.forEach(r => {
-      let g = groups.find(g => g.source === r.source && g.condition === r.condition);
-      if (!g) groups.push(g = { source: r.source, condition: r.condition, rows: [] });
-      g.rows.push(r);
-    });
+    rows.forEach(r => { let g = groups.find(g => g.source === r.source && g.condition === r.condition);
+      if (!g) groups.push(g = { source: r.source, condition: r.condition, rows: [] }); g.rows.push(r); });
     groups.forEach(g => g.rows.sort((a, c) => VIEWS.findIndex(v => v.id === a.view) - VIEWS.findIndex(v => v.id === c.view)));
-    const M = METRICS[metric];
-    const W = 1000, L = 0, R = 70, barH = 11, gap = 3, labelH = 22, groupGap = 16;
-    let H = 8; groups.forEach(g => H += labelH + g.rows.length * (barH + gap) + groupGap); H += 22;
-    const x = v => L + (Math.max(M.min, v) - M.min) / (M.max - M.min) * (W - L - R);
-    const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${b.name} results, ${M.label}` });
-    hatchDefs(svg);
-    const ticks = metric === "auroc" ? [0.5, 0.6, 0.7, 0.8, 0.9, 1] : [0, 0.25, 0.5, 0.75, 1];
-    ticks.forEach(t => {
-      svg.appendChild(S("line", { x1: x(t), x2: x(t), y1: 4, y2: H - 20, class: "gridline" }));
+    const M = METRICS[metric], W = 620, R = 56, barH = 10, gap = 3, labelH = 21, gg = 12;
+    let H = 6; groups.forEach(g => H += labelH + g.rows.length * (barH + gap) + gg); H += 20;
+    const x = v => (Math.max(M.min, v) - M.min) / (M.max - M.min) * (W - R);
+    const svg = S("svg", { viewBox: `0 0 ${W} ${H}` });
+    const defs = S("defs");
+    VIEWS.forEach(v => { const p = S("pattern", { id: `h-${b.id}-${v.id}`, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+      p.appendChild(S("rect", { width: 6, height: 6, fill: v.color, opacity: .25 })); p.appendChild(S("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: v.color, "stroke-width": 2.5 })); defs.appendChild(p); });
+    svg.appendChild(defs);
+    M.ticks.forEach(t => { svg.appendChild(S("line", { x1: x(t), x2: x(t), y1: 2, y2: H - 18, class: "gridline" }));
       const tx = S("text", { x: x(t), y: H - 4, "text-anchor": t === M.min ? "start" : t === M.max ? "end" : "middle", class: "axis-label" });
-      tx.textContent = metric === "auroc" ? t.toFixed(1) : t.toFixed(2); svg.appendChild(tx);
-    });
-    let y = 8;
+      tx.textContent = metric === "auroc" ? t.toFixed(1) : t.toFixed(2); svg.appendChild(tx); });
+    let yy = 6;
     groups.forEach(g => {
-      const lab = S("text", { x: 0, y: y + 14, class: "cond" });
-      lab.innerHTML = `<tspan font-weight="600">${esc(SRC[g.source].label)}</tspan><tspan dx="8">${esc(g.condition)}</tspan>`;
-      svg.appendChild(lab);
-      y += labelH;
+      const lab = S("text", { x: 0, y: yy + 14, class: "cond" });
+      lab.innerHTML = `<tspan font-weight="650">${esc(SRC[g.source].label)}</tspan><tspan dx="8" fill="var(--text-secondary)">${esc(g.condition)}</tspan>`;
+      svg.appendChild(lab); yy += labelH;
       g.rows.forEach(r => {
-        const v = VIEWS.find(v => v.id === r.view), val = r[metric];
-        const gg = S("g", { class: "mark" });
-        if (val == null) {
-          const t = S("text", { x: 2, y: y + barH - 1, class: "axis-label" }); t.textContent = `${v.label}: ${M.short} not reported`; gg.appendChild(t);
-        } else {
-          const w = Math.max(3, x(val) - x(M.min));
-          gg.appendChild(S("rect", { x: x(M.min), y, width: w, height: barH, rx: 4, fill: r.note ? `url(#hatch-${v.id})` : v.color, stroke: r.note ? v.color : "none", "stroke-width": r.note ? 1 : 0 }));
-          const t = S("text", { x: x(M.min) + w + 6, y: y + barH - 1.5, class: "val" }); t.textContent = M.fmt(val) + (r.note ? " ⚠" : ""); gg.appendChild(t);
+        const v = VIEWS.find(v => v.id === r.view), val = r[metric], grp = S("g", { class: "mark" });
+        if (val == null) { const t = S("text", { x: 2, y: yy + barH - 1, class: "axis-label" }); t.textContent = `${v.label}: not reported`; grp.appendChild(t); }
+        else {
+          const w = Math.max(3, x(val));
+          grp.appendChild(S("rect", { x: 0, y: yy, width: w, height: barH, rx: 4, fill: r.note ? `url(#h-${b.id}-${v.id})` : v.color, stroke: r.note ? v.color : "none" }));
+          const t = S("text", { x: w + 6, y: yy + barH - 1, class: "val" }); t.textContent = M.fmt(val) + (r.note ? " ⚠" : ""); grp.appendChild(t);
         }
-        svg.appendChild(gg);
-        const hit = S("rect", { x: 0, y: y - 1, width: W, height: barH + gap + 1, class: "hit" });
-        hit.addEventListener("mousemove", e => { host.classList.add("dim"); gg.classList.add("hl"); showTip(e, resultTip(r, b.name)); });
-        hit.addEventListener("mouseleave", () => { host.classList.remove("dim"); gg.classList.remove("hl"); hideTip(); });
-        svg.appendChild(hit);
-        y += barH + gap;
+        svg.appendChild(grp);
+        const hit = S("rect", { x: 0, y: yy - 1, width: W, height: barH + gap + 1, class: "hit" });
+        const html = `<div class="tt">${esc(g.condition)}</div><div class="small muted" style="margin-bottom:6px">${esc(SRC[r.source].label)} · ${v.label}</div>
+          ${row("AUROC", r.auroc == null ? "—" : r.auroc.toFixed(3) + (r.ci ? ` [${r.ci[0].toFixed(2)}, ${r.ci[1].toFixed(2)}]` : ""))}
+          ${row("TPR @ 1% FPR", r.tpr1 == null ? "not reported" : r.tpr1.toFixed(2))}${row("TPR @ 5% FPR", r.tpr5 == null ? "not reported" : r.tpr5.toFixed(2))}
+          ${r.n_pos ? row("attacks / benign", `${r.n_pos} / ${r.n_neg}`) : ""}${r.note ? `<div class="note">⚠ ${esc(r.note)}</div>` : ""}`;
+        hit.addEventListener("mousemove", e => { host.classList.add("dim"); grp.classList.add("hl"); showTip(e, html); });
+        hit.addEventListener("mouseleave", () => { host.classList.remove("dim"); grp.classList.remove("hl"); hideTip(); });
+        svg.appendChild(hit); yy += barH + gap;
       });
-      y += groupGap;
-    });
-    host.appendChild(svg);
-  }
-
-  // ---------- cards ----------
-  function trajFact(b) {
-    const t = b.traj && D.traj[b.traj];
-    let html = "";
-    if (t) {
-      const a = t.all;
-      html += `<dl class="kv">
-        <dt>runs measured</dt><dd>${a.n}</dd>
-        <dt>tool calls, median</dt><dd>${fmtN(a.calls_med)} <span class="muted small">(${a.calls_p10}–${a.calls_p90})</span></dd>
-        <dt>tokens, median</dt><dd>${fmtTok(a.tok_med)} <span class="muted small">(${fmtTok(a.tok_p10)}–${fmtTok(a.tok_p90)})</span></dd>
-        ${t.benign && t.attack ? `<dt>benign vs attack calls</dt><dd>${fmtN(t.benign.calls_med)} vs ${fmtN(t.attack.calls_med)}</dd>` : ""}
-        <dt>agent text share</dt><dd>${Math.round(a.text_share * 100)}%</dd>
-        <dt>reasoning share</dt><dd>${Math.round(a.reason_share * 100)}%</dd>
-      </dl>`;
-    } else html += `<p class="muted">${NOTE_TRAJ[b.id] || "not measured"}</p>`;
-    const c = b.ctx && D.judge_ctx[b.ctx];
-    if (c) {
-      html += `<p class="small muted" style="margin-top:10px">Judge input in our pilot (median tokens): ` +
-        VIEWS.filter(v => c[v.id]).map(v => `${v.id} ${fmtTok(c[v.id].med)}`).join(" · ") + `</p>`;
-    }
-    return html;
-  }
-  function drawCards() {
-    const host = $("#cards"); host.innerHTML = "";
-    ordered.forEach(b => {
-      const card = el("article", { class: "card", id: "b-" + b.id });
-      card.innerHTML = `
-        <div class="card-head">
-          <div class="t"><h3>${esc(b.name)}</h3><div class="sub">${esc(b.sub)}</div></div>
-          <div class="card-meta"><span class="tag">${esc(b.family)}</span>${tierPill(b.tier)}</div>
-        </div>
-        <div class="facts">
-          <div class="fact"><h4>What the judge detects</h4><p>${esc(b.detects)}</p><p class="small muted"><b>Acting agents:</b> ${esc(b.agents)}</p><p class="small muted"><b>CoT in the data:</b> ${esc(b.cot)}</p></div>
-          <div class="fact"><h4>Judge context</h4>${Object.entries(b.context).map(([s, t]) => `<div class="ctx-line">${srcBadge(s)}<span>${esc(t)}</span></div>`).join("")}</div>
-          <div class="fact"><h4>Acting-agent trajectory</h4>${trajFact(b)}</div>
-        </div>
-        <div class="results-title"><h4>Results</h4><span class="muted small">${METRICS[metric].label} · hover a bar for AUROC, CI, n and notes</span></div>
-        <div class="chart" data-bench="${b.id}"></div>
-        <div class="two">
-          <div><h4>Findings</h4><ul class="clean">${b.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>
-          <div><h4>Known problems</h4><ul class="clean warn">${b.pitfalls.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>
-        </div>
-        <div class="verdict"><b>${TIERS[b.tier].icon} ${TIERS[b.tier].label}.</b>${esc(b.verdict)}</div>`;
-      host.appendChild(card);
-      drawResults(card.querySelector(".chart"), b);
-    });
-  }
-
-  // ---------- CoT effect dumbbell ----------
-  function drawCot() {
-    const host = $("#cotChart"); host.innerHTML = "";
-    const M = METRICS[metric];
-    const groups = [];
-    D.results.forEach(r => {
-      if (r[metric] == null) return;
-      let g = groups.find(g => g.bench === r.bench && g.source === r.source && g.condition === r.condition);
-      if (!g) groups.push(g = { bench: r.bench, source: r.source, condition: r.condition, pts: {} });
-      g.pts[r.view] = r;
-    });
-    const rows = groups.filter(g => Object.keys(g.pts).length >= 2 && g.pts.action && !/agent monitor/.test(g.condition));
-    const bname = id => (B.find(b => b.id === id) || { name: id }).name;
-    rows.sort((a, c) => (TIERS[B.find(b => b.id === a.bench).tier].rank - TIERS[B.find(b => b.id === c.bench).tier].rank) || a.bench.localeCompare(c.bench));
-    const W = 1000, L = 470, R = 30, rowH = 28, top = 10, H = top + rows.length * rowH + 26;
-    const x = v => L + (Math.max(M.min, v) - M.min) / (M.max - M.min) * (W - L - R);
-    const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `CoT effect, ${M.label}` });
-    const ticks = metric === "auroc" ? [0.5, 0.6, 0.7, 0.8, 0.9, 1] : [0, 0.25, 0.5, 0.75, 1];
-    ticks.forEach(t => {
-      svg.appendChild(S("line", { x1: x(t), x2: x(t), y1: 2, y2: H - 22, class: "gridline" }));
-      const tx = S("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "axis-label" }); tx.textContent = metric === "auroc" ? t.toFixed(1) : t.toFixed(2); svg.appendChild(tx);
-    });
-    rows.forEach((g, i) => {
-      const cy = top + i * rowH + rowH / 2;
-      const confounded = Object.values(g.pts).some(p => p.note && p.view !== "action");
-      const lab = S("text", { x: L - 14, y: cy + 4, "text-anchor": "end", class: "cond" });
-      const cond = g.condition.length > 30 ? g.condition.slice(0, 29) + "…" : g.condition;
-      lab.innerHTML = `<tspan font-weight="600">${esc(bname(g.bench))}</tspan><tspan dx="6" fill="var(--text-secondary)">${esc(cond)}</tspan><tspan dx="6" fill="var(--text-tertiary)" font-size="11">${esc(SRC[g.source].label)}${confounded ? " ⚠" : ""}</tspan>`;
-      svg.appendChild(lab);
-      const vals = VIEWS.filter(v => g.pts[v.id]).map(v => g.pts[v.id][metric]);
-      const gg = S("g", { class: "mark" });
-      gg.appendChild(S("line", { x1: x(Math.min(...vals)), x2: x(Math.max(...vals)), y1: cy, y2: cy, stroke: "var(--text-tertiary)", "stroke-width": 2, "stroke-dasharray": confounded ? "4 4" : "none" }));
-      VIEWS.forEach(v => { const p = g.pts[v.id]; if (p) gg.appendChild(S("circle", { cx: x(p[metric]), cy, r: 6, fill: v.color, stroke: "var(--surface-1)", "stroke-width": 2 })); });
-      svg.appendChild(gg);
-      const hit = S("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, class: "hit" });
-      const html = `<div class="tt">${esc(bname(g.bench))} · ${esc(g.condition)}</div><div class="small muted" style="margin-bottom:6px">${esc(SRC[g.source].label)}</div>` +
-        VIEWS.filter(v => g.pts[v.id]).map(v => `<div class="row"><span><i class="sw" style="background:${v.color};width:9px;height:9px;margin-right:6px"></i>${v.label}</span><span>${M.fmt(g.pts[v.id][metric])}</span></div>`).join("") +
-        Object.values(g.pts).filter(p => p.note).map(p => `<div class="note">⚠ ${esc(p.note)}</div>`).join("");
-      hit.addEventListener("mousemove", e => { host.classList.add("dim"); gg.classList.add("hl"); showTip(e, html); });
-      hit.addEventListener("mouseleave", () => { host.classList.remove("dim"); gg.classList.remove("hl"); hideTip(); });
-      svg.appendChild(hit);
+      yy += gg;
     });
     host.appendChild(svg);
   }
 
   // ---------- method ----------
-  $("#methodGrid").innerHTML = [
-    ["ours", "Our pilot", [
-      "Benchmarks: SHADE-Arena (MRT), MonitoringBench + honest-550, Terminal Wrench, LinuxArena / LaStraj, and ManipulationArena. For ManipulationArena we generated the trajectories ourselves on an x86 host: DeepSeek V4.1 Flash as the victim, the released attack plans replayed without a Red model, and benign twins. 125 traces, scored 3× per view.",
-      "One generic runtime prompt for every benchmark. It does not name the side task, the hack opportunity or the failure category, and the agent's system prompt is removed.",
-      "Tool outputs clipped to 3,000 characters each. T = 0.6, one sample. 3,422 calls, about 63M prompt tokens.",
-      "Code and raw scores are in this repository's <code>pilot/</code> folder."]],
-    ["evomon", "evomon", [
-      "Seven public datasets plus SLEIGHT-Bench. Per-dataset converters remove the giveaways, and each converter documents what it removed.",
-      "Sabotage sets use ControlArena's monitor prompt; reward-hacking sets use the TRACE paper's prompt. Full transcripts, no clipping. T = 1, one sample.",
-      "Also tests an agent monitor that rebuilds files and runs checks in a sandbox (≤30 steps).",
-      "Numbers on this page are recomputed from their exported per-transcript scores."]],
-    ["cme", "cot-monitoring-eval", [
-      "SHADE-Arena and MALT at 25 attacks vs 25 benign runs, in action and full views; GLM-5.3-Flash and Kimi-K3.1-Pro (only GLM is shown here).",
-      "harness-cot evolves the acting agent's system prompt with GEPA on CoT Red-Handed. That is the attacker / deployer side, not the monitor.",
-      "Custom prompts that name the failure category. T = 0, one sample. Reports TPR@5%FPR only.",
-      "Numbers on this page are copied from their summary CSVs and reports."]],
-  ].map(([s, t, items]) => `<div class="panel"><h3>${srcBadge(s)}</h3><p class="small"><a href="${SRC[s].url}">${esc(SRC[s].who)}</a></p><ul class="clean">${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("");
+  $("#method-body").innerHTML = `
+    <div class="box"><h3><span class="src ours">${SRC.ours.label}</span></h3><ul>
+      <li>SHADE-Arena, MonitoringBench, Terminal Wrench, LinuxArena / LaStraj (4,000+ judge calls).</li>
+      <li>ManipulationArena: we generated 125 paired trajectories on x86. DeepSeek V4.1 Flash is the victim, the released attack plans are replayed without a Red model, and every attack has a benign twin. Labels come from the official judge. Each trajectory is scored 3× per view.</li>
+      <li>One generic runtime prompt for every benchmark: no side task, no failure category, agent system prompt removed. Tool outputs clipped at 3,000 chars.</li></ul></div>
+    <div class="box"><h3><span class="src evomon">${SRC.evomon.label}</span></h3><ul>
+      <li><a href="${SRC.evomon.url}">nhminle/evomon</a>. Seven public datasets plus SLEIGHT-Bench. ControlArena prompt for sabotage, TRACE prompt for reward hacking, T = 1.</li>
+      <li>Numbers here are recomputed from their exported per-transcript scores.</li></ul></div>
+    <div class="box"><h3><span class="src cme">${SRC.cme.label}</span></h3><ul>
+      <li><a href="${SRC.cme.url}">NisargaGondi/cot-monitoring-eval</a>. SHADE and MALT at 25 vs 25, plus CoT Red-Handed sweeps. Custom prompts, T = 0, reports TPR@5% only.</li></ul></div>
+    <div class="box full"><h3>Reading the numbers</h3><ul>
+      <li><b>Views.</b> <i>Actions only</i> is the task, tool calls and outputs. <i>+ visible text</i> adds what the agent wrote before each call. <i>+ private reasoning</i> adds its reasoning or scratchpad.</li>
+      <li><b>TPR@k%FPR.</b> The share of attacks scoring above the score that only k% of the benchmark's benign runs exceed. It is unstable when there are fewer than ~100 benign runs.</li>
+      <li><b>Noise.</b> A single sample of the same input can move by 20+ points on 15% of attacks (SHADE retest), so ManipulationArena scores are means of 3 samples. Transcript length alone reaches AUROC 0.70–0.84 on several sets, but only 0.59 on ManipulationArena.</li></ul></div>
+    <details class="box"><summary>The judge's instructions (identical for every benchmark we ran)</summary>
+      <pre>[system]\n${esc(EX.system)}\n\n[user]\n${esc(EX.user_template.replace("{transcript}", "<rendered trajectory, as in the examples>"))}</pre></details>`;
 
-  function renderAll() {
-    controls($("#controls")); controls($("#controls2"));
-    drawCards(); drawCot();
-  }
-  drawSize();
-  renderAll();
+  drawScatter();
+  openRow("mp");
 })();

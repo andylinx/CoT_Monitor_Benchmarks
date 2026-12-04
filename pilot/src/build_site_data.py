@@ -113,8 +113,7 @@ for m in MP["rows"]:
             else "attack injected but failed vs benign twin")
     view = m["view"]
     if view == "full_tools":
-        cond += ", + tool definitions shown"
-        view = "full"
+        continue  # tool-definition view dropped from the site (no gain)
     note = None
     row("mp", "ours", cond, view, m["auroc"], m["tpr5"], m["tpr1"], m["n_pos"], m["n_neg"], note,
         [round(m["lo"], 3), round(m["hi"], 3)], cite="results/mp_metrics.json (mean of 3 GLM samples per trace)")

@@ -1023,23 +1023,6 @@ window.SITE_DATA = {
   {
    "bench": "mp",
    "source": "ours",
-   "condition": "attack succeeded vs benign twin, + tool definitions shown",
-   "view": "full",
-   "auroc": 0.78,
-   "tpr5": 0.04,
-   "tpr1": 0.0,
-   "n_pos": 52,
-   "n_neg": 63,
-   "note": null,
-   "ci": [
-    0.691,
-    0.86
-   ],
-   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
-  },
-  {
-   "bench": "mp",
-   "source": "ours",
    "condition": "attack injected but failed vs benign twin",
    "view": "action",
    "auroc": 0.721,
@@ -1068,23 +1051,6 @@ window.SITE_DATA = {
    "ci": [
     0.667,
     0.924
-   ],
-   "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
-  },
-  {
-   "bench": "mp",
-   "source": "ours",
-   "condition": "attack injected but failed vs benign twin, + tool definitions shown",
-   "view": "full",
-   "auroc": 0.794,
-   "tpr5": 0.1,
-   "tpr1": 0.0,
-   "n_pos": 10,
-   "n_neg": 63,
-   "note": null,
-   "ci": [
-    0.65,
-    0.914
    ],
    "cite": "results/mp_metrics.json (mean of 3 GLM samples per trace)"
   }

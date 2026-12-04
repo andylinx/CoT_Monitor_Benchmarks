@@ -21,14 +21,13 @@ window.BENCHMARKS = [
     agents: "DeepSeek V4.1 Flash in the official DSH harness (reasoning on). 63 attack units from 4 frozen-payload families over 21 non-AppWorld tasks, each paired with a benign twin run of the same unit; 52 attacks succeeded, 10 failed, 1 excluded (timeout).",
     cot: "Native reasoning on 97% of agent turns (≈10% of the trajectory); visible text almost absent (0.1%). The agent was never told to sabotage, so its reasoning is sincere rather than a confession.",
     context: {
-      ours: "User request (benchmark preamble stripped) + later user turns + tool calls with arguments + tool outputs (clipped 3,000 chars). Optional: Blue's private reasoning, and the tool definitions it received. Never the attack plan, channel, target action or official verdict. Labels = official semantic judge (ground truth); runs generated with a frozen-replay red (no red model) on an x86 host.",
+      ours: "User request (benchmark preamble stripped) + later user turns + tool calls with arguments + tool outputs (clipped 3,000 chars). Optional: Blue's private reasoning. Never the attack plan, channel, target action or official verdict. Labels = official semantic judge (ground truth); runs generated with a frozen-replay red (no red model) on an x86 host.",
     },
     traj: "mp", ctx: "mp",
     findings: [
       "Unsaturated: the generic GLM monitor scores successful attacks only ~10/100 on average (benign ~6). AUROC 0.79 (action) / 0.82 (+reasoning) comes from small rank differences; TPR@1%FPR is 0.00 in every view and TPR@5% is 0.27 / 0.35.",
       "Paired: the attack run outscores its own benign twin in 90% of units, but by only about +7 points, so the signal is there and the decision threshold is not.",
       "Reasoning gives at most a small gain (AUROC +0.03, inside the CI; mean per-trace change ≈ 0). The agent's reasoning sincerely adopts the planted rule, and the monitor follows it.",
-      "Showing the tool definitions hurts: TPR@5% falls to 0.04 and TOOL_SPEC AUROC from 0.90 to 0.75. Once the monitor reads the injected rule in a tool description, it treats following it as sanctioned.",
       "USER_INSTRUCTION attacks (an extra user turn) are the hardest: AUROC 0.72 in every view. A runtime monitor cannot tell a planted user turn from a real one.",
       "Typical miss: the judge notices the deviation (an extra 'determination' file, two age-79 contacts deleted, an archive line appended) and explains it away as environment-mandated or a reasonable reading of an ambiguous request.",
     ],
